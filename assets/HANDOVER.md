@@ -10,11 +10,9 @@ Read `RULES.md` first.
 
 _Updated: date_
 
-- Sprint:
-- Waiting on a person:
+- Working on:
+- Waiting for a person:
 
-## Back after a new login
+## Starting again after a new login
 
-- [ ] `{{FACTORY}}/bin/merge-loop.sh --start`
-- [ ] `{{FACTORY}}/bin/health.py`
-- [ ] The rest of "After a compaction" in `{{SKILL}}/references/roles.md`
+Follow "After a compaction or a new login" in `{{SKILL}}/references/roles.md`.

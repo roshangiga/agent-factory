@@ -130,7 +130,7 @@ ok "a PASS alone does not skip the tests" "$B/merge-loop.sh && [ \$(wc -l < $T/r
 s6=$(branch SHOP-6 "echo x > i"); pass SHOP-6 "$s6"
 git commit -q --allow-empty -m later; git push -q origin SHOP-6
 ok "a branch that moved after QA is not merged" "$B/merge-loop.sh | grep -c 'SKIP SHOP-6: its branch moved'"
-ok "and health says so" "$B/health.py | grep -c 'cannot merge, SHOP-6'"; "$B/queue.sh" drop SHOP-6 "moved" >/dev/null
+ok "and health says so" "$B/health.py | grep -c 'cannot be merged: SHOP-6'"; "$B/queue.sh" drop SHOP-6 "moved" >/dev/null
 no "a dropped head cannot come back unchanged" "$B/queue.sh add SHOP-6 $s6 2>/dev/null"
 set_env PROTECTED '"main develop"'
 no "a protected branch is refused" "$B/merge-loop.sh >/dev/null 2>&1"; set_env PROTECTED '"main"'

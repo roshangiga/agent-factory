@@ -2,34 +2,37 @@
 
 ## States
 
-`Backlog > Ready > In progress > In review > Done`, plus `Needs a person` (set by the coordinator) and `Cancelled`. `bin/plane.py states <KEY>` creates the missing ones. A project may add its own.
+`Backlog`, `Ready`, `In progress`, `In review`, `Done`, `Needs a person`, `Cancelled`.
 
-## How it updates
+`bin/plane.py states <KEY>` creates the ones your project does not have. You can add your own. The coordinator uses `Needs a person` for things only a human can do, such as a deploy.
 
-Agents run `bin/report.sh`, which adds a line to `events.tsv`. Every 30 minutes the tracker:
+## How tickets get updated
 
-1. runs `bin/report.sh new`
-2. sets each ticket to the state of its latest event, and puts all the new notes in one comment
-3. runs `bin/report.sh copied <last line that is really in Plane>`
+Agents do not change tickets themselves. They run `bin/report.sh`, which writes what happened to a file. Every 30 minutes the tracker copies the new lines to Plane:
 
-| Event | State | Comment |
+1. Run `bin/report.sh new` to see them.
+2. For each ticket, set the state that belongs to its latest event, and write one comment with all the new notes.
+3. Run `bin/report.sh copied <number of the last line you copied>`.
+
+| Event | State in Plane | Comment |
 | --- | --- | --- |
 | START | In progress | Started by <who> |
-| READY | In review | Ready for QA at <short sha>: <note> |
+| READY | In review | Ready for QA: <note> |
 | FAIL | In progress | Returned by QA: <note> |
-| PASS | In review | Passed QA: <note>, with screenshots when a screen changed |
-| QUEUED | In review | |
-| MERGED | Done | Merged at <short sha> |
-| BLOCKED | unchanged | Blocked: <note> |
+| PASS | In review | Passed QA: <note>. Add screenshots if a screen changed |
+| QUEUED | In review | no comment |
+| MERGED | Done | Merged, <short commit id> |
+| BLOCKED | do not change | Blocked: <note> |
 
-- [ ] Done only on MERGED, never on PASS
-- [ ] Look at the last comment first, so nothing is posted twice
-- [ ] `SHOP-12b` is a follow-up: comment on `SHOP-12`, do not reopen it
+- [ ] A ticket is Done when it is merged, not when it passes QA
+- [ ] Read the last comment first, so you do not post the same thing twice
+- [ ] `SHOP-12b` is a small fix for `SHOP-12`. Comment on `SHOP-12` and leave its state alone
 
 ## Comments and tickets
 
-- [ ] A sentence or two an outsider can follow. No progress notes
-- [ ] A fault in a ticket's own work is a comment on it, not a new ticket
-- [ ] A child sits in its parent's sprint
+- [ ] Write one or two sentences that anyone can understand
+- [ ] Do not post "still working on it"
+- [ ] If a ticket's own work has a bug, comment on that ticket. Do not create a new one
+- [ ] Put a child ticket in the same sprint as its parent
 
-Pictures: `upload_issue_attachment` (`upload_local_issue_attachment` when the server runs locally with an upload folder), then `create_comment` with the ids it returns. No tool for something: `call_plane_api`.
+To add a picture, upload it with `upload_issue_attachment`, then use the id it returns in `create_comment`. If the Plane server runs on your own machine with an upload folder set, use `upload_local_issue_attachment` instead. When there is no tool for something, use `call_plane_api`.

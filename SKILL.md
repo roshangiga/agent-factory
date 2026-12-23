@@ -5,36 +5,32 @@ description: Set up and run a software factory, where one coordinator agent driv
 
 # Agent factory
 
-```
-Plane ticket -> worker builds in a treehouse slot -> READY -> QA attacks the diff
-                     ^                                            |
-                     +----- FAIL: straight back, one message -----+
-                                                                  v
-Plane Done <- merge loop: scan, compile, test, push <- queued on PASS
-```
+Several agents work on one project at the same time. Each ticket goes through these steps:
 
-## Who does what
+1. The coordinator gives a ticket from Plane to a worker.
+2. The worker builds it in their own copy of the code and tells QA it is ready.
+3. QA tests it. If something is wrong, it goes straight back to the worker.
+4. When it passes, a script merges it, tests the result and pushes it.
+5. The tracker marks it as Done in Plane.
 
-| Role | Does | Never |
+| Who | What they do | What they do not do |
 | --- | --- | --- |
-| Owner | Sets direction, approves deploys | Is a step in the process |
-| Coordinator | Hands out tickets, rules on scope, unblocks | Writes code, relays messages |
-| Worker | Builds one ticket, proves it, sends READY to QA | Waits for a verdict |
-| QA | Attacks the diff, PASS or FAIL | Reruns the worker's checks |
-| Tracker | Keeps Plane right, through the Plane MCP | Writes code |
-| Scripts | Checkouts, build queue, merges, health | Decide anything |
+| Owner | Decides the direction, approves deploys | Take part in the daily work |
+| Coordinator | Hands out tickets, makes decisions, helps when someone is stuck | Write code or pass messages along |
+| Worker | Builds a ticket and shows that it works | Wait for QA before starting the next one |
+| QA | Tests what changed | Run the worker's tests again |
+| Tracker | Keeps Plane up to date | Write code |
 
-## Open the file you need
+## Where to look
 
 | I want to | Read |
 | --- | --- |
-| Start a factory | `references/setup.md`, and follow it top to bottom |
-| Break a project into sprints and tickets, or write a ticket | `references/planning.md` |
-| Know my checklist | `references/roles.md` |
-| Set or change reminders | `references/reminders.md` |
+| Set up a factory | `references/setup.md`, step by step |
+| Split a project into sprints and tickets, or write a ticket | `references/planning.md` |
+| See what I have to do in my role | `references/roles.md` |
+| Set up reminders | `references/reminders.md` |
 | Update Plane | `references/plane.md` |
-| Merge, or fix a stopped merge | `references/merging.md` |
-| See the rules everyone follows | `assets/RULES.md` |
-| Fix something slow, stuck or odd | `references/troubleshooting.md` |
+| Merge, or fix a merge that stopped | `references/merging.md` |
+| Solve a problem | `references/troubleshooting.md` |
 
-Setup copies `RULES.md` into the factory. That copy wins from then on.
+The rules are in `assets/RULES.md`. Setup copies them into each factory, where you can change them.

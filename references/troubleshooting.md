@@ -1,17 +1,17 @@
 # Troubleshooting
 
-Measure first: `bin/heavy.py --status` and `bin/health.py`.
+Start with `bin/heavy.py --status` (what is running and waiting) and `bin/health.py` (what is wrong).
 
-| You see | Do |
+| Problem | What to do |
 | --- | --- |
-| Builds wait, machine half idle | `HEAVY_SLOTS` too low, or free memory under `HEAVY_MIN_FREE_GB`. Change one |
-| Builds wait, machine full | Fewer agents. More of them only makes the line longer |
-| A merge takes hours | `CHECK_CMD` tests too much. Test what changed since `BASE` |
-| A ticket keeps coming back | QA adds findings on each return. Returned points only; the rest to the fast lane |
-| The coordinator is always busy | It is relaying messages |
-| An agent never starts, or acts on old orders | Its queue is stuck or replaying. See "Stuck agent" in `roles.md` |
-| Merge loop stopped | "STOP" in `merging.md` |
-| A slot cannot be given back | A shell is still inside, work is not committed, or it is someone else's |
-| Merged cleanly, tests fail | Two tickets disagree in meaning. The later one adapts |
-| A test fails at random | It measures the machine. Control its clock, or compare with a run beside it |
-| It passed, but fails in real use | Someone tested with special settings. Try the defaults |
+| Builds wait although the machine is not busy | Raise `HEAVY_SLOTS`, or lower `HEAVY_MIN_FREE_GB` if too little memory is free |
+| Builds wait and the machine is busy | Use fewer agents |
+| Merging takes hours | `CHECK_CMD` tests too much. Let it test what changed since `BASE`, and everything that uses it |
+| QA returns the same ticket again and again | QA should check only the problems it reported. New small ones go through the fast lane |
+| The coordinator is always busy | It is passing messages along. Workers and QA should talk directly |
+| An agent does not start, or follows old instructions | Old messages are still waiting for it. See "When an agent does not start" in `roles.md` |
+| The merge script stopped | See "When it prints STOP" in `merging.md` |
+| A checkout cannot be given back | A terminal is still open in it, some work is not committed, or it belongs to another agent |
+| Tickets merge without conflicts but tests fail | Two tickets expect different things. Change the newer one |
+| A test fails only sometimes | It probably depends on how fast the machine is. Change the test so it does not |
+| QA passed it, but it fails for real users | It was tested with special settings. Test with the normal ones |

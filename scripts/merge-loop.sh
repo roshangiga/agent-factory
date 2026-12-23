@@ -7,7 +7,7 @@
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 for p in $PROTECTED; do [ "$BRANCH" != "$p" ] || die "STOP: $BRANCH is a protected branch"; done
-[ -n "$CHECK_CMD" ] || die "STOP: CHECK_CMD is empty in factory.env. Nothing merges without a check"
+[ -n "$CHECK_CMD" ] || die "STOP: CHECK_CMD is empty in factory.env. Put the project's test command there first"
 M="$FACTORY/merges"; STOPPED="$M/STOPPED"; SKIPPED="$M/SKIPPED"
 stop() { echo "STOP: $*"; echo "$(date '+%F %T') $*" > "$STOPPED"; }
 in_branch() { g merge-base --is-ancestor "$1" "$REMOTE/$BRANCH"; }
@@ -79,9 +79,9 @@ one_batch() {
   done < "$D/heads"
   echo "$cur" > "$D/pushing"
   if [ "$cur" != "$old" ] && ! g push -q "$REMOTE" "$cur:refs/heads/$BRANCH" 2> "$D/push.log"; then   # never forced: it fails when the branch has moved
-    unlock queue; clean; stop "push failed, see $D/push.log. Start the loop again: it looks at the branch first"; return 1
+    unlock queue; clean; stop "push failed, see $D/push.log. Start it again: it first checks whether the push arrived"; return 1
   fi
-  if ! g fetch -q "$REMOTE" || ! in_branch "$cur"; then unlock queue; clean; stop "pushed, but could not read $BRANCH back. Start the loop again: it looks at the branch first"; return 1; fi
+  if ! g fetch -q "$REMOTE" || ! in_branch "$cur"; then unlock queue; clean; stop "pushed, but could not read $BRANCH back. Start it again: it first checks whether the push arrived"; return 1; fi
   landed "$D/heads" "$cur"; rm -f "$D/pushing"; unlock queue; clean; rm -f "$STOPPED"; echo "$BRANCH is $cur"
 }
 step() {  # step <name> <command>

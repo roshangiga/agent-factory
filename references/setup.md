@@ -1,16 +1,16 @@
-# Set up a factory
+# Setting up a factory
 
-Do the steps in order. Do not start the next one until its check passes.
+Follow the steps in order. Finish each checklist before you go on.
 
-## 1. Collect
+## 1. Find out
 
-- [ ] Repo path
-- [ ] Integration branch, where work lands. Not a protected one, and it exists on the remote
-- [ ] Plane project and its key, for example `SHOP`
-- [ ] What decides if something is correct: the existing system, the spec, the mock-up
-- [ ] The commands that scan, compile and test the project
+- [ ] Where the repo is
+- [ ] Which branch finished work goes into. It must exist on the remote and must not be `main`
+- [ ] The Plane project and its short name, for example `SHOP`
+- [ ] How to tell that something is correct: the old system, a spec or a mock-up
+- [ ] The commands to scan, build and test the project
 
-Look for these before asking the owner.
+Look for these yourself first. Ask the owner only for what you cannot find.
 
 ## 2. Create the factory folder
 
@@ -18,76 +18,81 @@ Look for these before asking the owner.
 bash <this skill>/scripts/factory-init.sh --dir ~/factory/shop --key SHOP --repo ~/code/shop --branch develop
 ```
 
-- [ ] `~/factory/shop` has `bin/`, `RULES.md`, `BRIEFS.md`, `THREADS.md`, `HANDOVER.md`, `factory.env`
-- [ ] `factory.env` is filled in: protected branches and the commands. Nothing merges while `CHECK_CMD` is empty
-- [ ] What decides if something is correct is written in `RULES.md`
-- [ ] No key or password is in it
+- [ ] Fill in `factory.env`: the protected branches and the commands. Without a `CHECK_CMD`, nothing will merge
+- [ ] `CHECK_CMD` runs before every merge, so it is what catches old features that break. Let it run all tests. If that takes too long, let it test the changed parts and everything that uses them
+- [ ] Fill in "How we know something is correct" in `RULES.md`
+- [ ] Do not put passwords or keys in these files
 
 ## 3. Treehouse
 
-[Treehouse](https://github.com/kunchenguid/treehouse) (MIT) keeps a pool of ready checkouts, so each agent starts with a warm build. Install it as its README says, then commit this as `treehouse.toml` in the repo:
+Every agent needs its own copy of the code. [Treehouse](https://github.com/kunchenguid/treehouse) keeps a set of copies ready and reuses them, so builds are fast.
+
+Install it as its README explains. Then add this file to the repo as `treehouse.toml` and commit it:
 
 ```toml
-max_trees = 10            # about two per agent
-base_branch = "develop"   # your integration branch
+max_trees = 10            # raise or lower this to fit your number of agents
+base_branch = "develop"   # the branch finished work goes into
 worktree_path = "{repo_parent}/{repo}-pool/{repo}-{slot}"
 ```
 
-- [ ] `treehouse --version` answers (these scripts were tested with v3.1.8)
-- [ ] `bin/pool.sh take COORD <a commit of the integration branch>` prints a path beside the repo
-- [ ] `bin/pool.sh give COORD <that path>` takes it back
+- [ ] `treehouse --version` works. These scripts were tested with v3.1.8
+- [ ] `bin/pool.sh take COORD <any commit id>` prints a folder
+- [ ] `bin/pool.sh give COORD <that folder>` gives it back
 
 ## 4. Plane
 
-Already have a Plane MCP that lists your project? Keep it, and skip to "States".
+If your agents can already list your Plane projects, skip to "Create the states".
 
-**Install the one in this skill.** A person runs this once in their own terminal, because it asks for their token:
+**Install the Plane server.** The owner runs this once in their own terminal, because it asks for their Plane token:
 
 ```bash
 python3 <this skill>/scripts/plane.py setup --url https://<your plane> --workspace <workspace>
 ```
 
-It installs the server, keeps the token in the system's keychain, and lists the projects. The token comes from Plane, **Settings > API tokens**; changes appear under that person's name. A private certificate: add `--ca <file>`.
+Create the token in Plane under **Settings > API tokens**. It is stored in the computer's keychain. Every change in Plane will show that person's name. If your Plane uses its own certificate, add `--ca <file>`.
 
-Then give it to the agents, once per machine:
+**Connect the agents:**
 
 ```bash
 bin/plane.py register claude
 bin/plane.py register codex
 ```
 
-Any other agent: add the command `~/.local/share/agent-factory/plane-venv/bin/python ~/.local/share/agent-factory/plane.py serve` to its MCP settings.
+For another agent, add this command to its MCP settings: `~/.local/share/agent-factory/plane-venv/bin/python ~/.local/share/agent-factory/plane.py serve`
 
-**States:**
+**Create the states:**
 
 ```bash
 bin/plane.py states SHOP
 ```
 
-- [ ] `bin/plane.py check` lists the project
-- [ ] A newly started agent can call `list_projects`
-- [ ] The states in `plane.md` exist
-- [ ] A test comment appears on a test ticket
+- [ ] `bin/plane.py check` shows your project
+- [ ] A new agent session can use `list_projects`
 
 ## 5. Sprints and tickets
 
 Follow `planning.md`.
 
-- [ ] The owner agreed with the sprints
-- [ ] `bin/plane.py plan SHOP plan.json --go` filed them
-- [ ] The first ticket is small
+- [ ] The owner agrees with the sprints
+- [ ] The tickets are in Plane
+- [ ] The first ticket is a small one
 
 ## 6. Agents
 
-Start W1, QA1 and TRACKER. Add more only when builds are not already waiting.
+Decide yourself which agents this project needs, and how many. Look at:
 
-- [ ] Each got its message from `BRIEFS.md`
-- [ ] Each is named by its role and a number: `W1`, `W2`, `QA1`, `PERF`, `TRACKER`, `COORD`. Never a ticket, because agents outlive tickets
-- [ ] Each id is in `THREADS.md`
-- [ ] Each has set its own reminder and told you the next run time (`reminders.md`)
-- [ ] You have set yours: texts A, E and F
+- how many tickets can be worked on at the same time without changing the same files
+- how many builds this machine can run at once
+- how much testing the tickets need, and what kind
 
-## 7. Merge loop
+Tell the owner what you recommend and why, in a few lines. Change the team later when the work changes: add an agent when tickets wait for one, and stop one when it has nothing to do.
+
+- [ ] Send each agent its message from `BRIEFS.md`
+- [ ] Name each agent after its role with a number, so the others can find it: `W1`, `W2` for workers, `QA1` for QA, and so on. Never after a ticket
+- [ ] Each agent has scheduled its reminder (`reminders.md`)
+- [ ] You have scheduled yours: texts A, E and F
+
+## 7. Start the merge script
 
 ```bash
 ~/factory/shop/bin/merge-loop.sh --start
@@ -96,12 +101,11 @@ Start W1, QA1 and TRACKER. Add more only when builds are not already waiting.
 - [ ] It prints "loop started"
 - [ ] `bin/health.py` prints nothing
 
-## 8. Prove it
+## 8. Try it with one small ticket
 
-Send one small ticket through before giving out more.
+- [ ] The worker built it, `bin/check.sh` passed, and QA was told
+- [ ] QA passed it and put it in the queue
+- [ ] The script merged and pushed it
+- [ ] Plane shows it as Done
 
-- [ ] Worker took a slot, `bin/check.sh` passed, and READY went to QA
-- [ ] QA answered PASS, and the head was queued
-- [ ] The loop merged and pushed it
-- [ ] Plane shows Done, with the merge commit
-- [ ] Two tickets merged in one batch, and `merges/loop.log` does not say "skipped": your test command works in a fresh checkout too
+Then let two tickets merge together. Look in `merges/loop.log`: the tests should have run, not been skipped. That proves your test command also works on a fresh copy of the code.

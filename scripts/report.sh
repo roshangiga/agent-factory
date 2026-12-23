@@ -4,11 +4,11 @@
 #   report.sh READY|PASS|FAIL <KEY> <full sha> "<note>"
 #   report.sh new                 lines not yet in Plane, numbered
 #   report.sh copied <number>     everything up to that line is in Plane
-# Put your name in front: FACTORY_ROLE=W1 report.sh ...  Names: W1, W2, QA1, QA2, PERF, TRACKER, COORD.
+# Put your name in front: FACTORY_ROLE=W1 report.sh ...  Use your role with a number, and no ticket in it.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 C="$FACTORY/plane-copied"
-case "${1:-}" in START|BLOCKED|READY|PASS|FAIL) is_role "${FACTORY_ROLE:-}" || die "say who you are: FACTORY_ROLE=W1 $(basename "$0") $1 ... (W1, QA1, PERF, TRACKER or COORD; no ticket in the name)";; esac
+case "${1:-}" in START|BLOCKED|READY|PASS|FAIL) is_role "${FACTORY_ROLE:-}" || die "say who you are: FACTORY_ROLE=W1 $(basename "$0") $1 ... (your role with a number, and no ticket in it)";; esac
 case "${1:-}" in
 START|BLOCKED)
   is_key "${2:-}" || die "need a ticket key such as $KEY-12"

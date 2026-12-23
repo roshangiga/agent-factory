@@ -1,6 +1,6 @@
 # agent-factory
 
-A skill for coding agents: set up and run a software factory on any project. It works with Claude Code, Codex, or any agent that can read files and run commands, and one factory can mix them.
+A skill that lets several coding agents build a project together: they pick up tickets from Plane, build, test and merge them. It works with Claude Code, Codex and other agents, also mixed.
 
 **Install:** clone it into your agent's skills folder.
 

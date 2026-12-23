@@ -11,7 +11,7 @@ command -v treehouse >/dev/null || die "treehouse is not installed: https://gith
 cd "$REPO"
 case "${1:-}" in
 take)
-  role=${2:?role}; is_role "$role" || die "use your name as the role: W1, QA1, PERF ..."; [ $# -ge 3 ] || die "give -b <new branch>, a branch or a commit"
+  role=${2:?role}; is_role "$role" || die "use your own name, such as W1, with no ticket in it"; [ $# -ge 3 ] || die "give -b <new branch>, a branch or a commit"
   g fetch -q "$REMOTE"
   if [ "$3" = -b ]; then
     b=${4:?branch name}
@@ -31,7 +31,7 @@ give)
   role=${2:?role}; p=${3:?path}
   [ -z "$(git -C "$p" status --porcelain)" ] || die "$p has uncommitted files: commit them first"
   h=$(git -C "$p" rev-parse HEAD)
-  [ -n "$(git -C "$p" for-each-ref --contains "$h" --format='%(refname)' refs/heads refs/remotes)" ] || die "HEAD of $p is on no branch: name one first"
+  [ -n "$(git -C "$p" for-each-ref --contains "$h" --format='%(refname)' refs/heads refs/remotes)" ] || die "the work in $p is not on a branch yet: run 'git switch -c <name>' there first"
   cd /; treehouse return --if-lease-holder "$role" "$p" </dev/null;;
 status) treehouse status;;
 *) sed -n 3,7p "$0" >&2; exit 2;;

@@ -1,35 +1,49 @@
 # Merging
 
-Nobody merges by hand. A PASS goes in the queue, and one loop merges everything queued.
+A script does all the merging. When QA passes a ticket, it goes into a queue. The script merges everything in the queue together, tests the result, and pushes it.
 
-**`bin/queue.sh add <KEY> <sha>`** refuses unless the last verdict for that commit is PASS, the branch is still there, every ticket underneath has passed and is queued, and it conflicts with nothing.
+## Adding a ticket: `bin/queue.sh add <KEY> <sha>`
 
-**One batch:**
+The script says no if:
 
-1. Merge every queued ticket together, in a separate checkout. One that conflicts is skipped and stays queued.
-2. `SCAN_CMD`, the security scan (Snyk or another). The only place it runs, and first because it is quick.
-3. `COMPILE_CMD`, then `CHECK_CMD`. Skipped only when `bin/check.sh` already passed for exactly this content.
-4. Look again: still queued, still PASS, branches not moved. Otherwise start over.
-5. Push, read the branch back, record MERGED.
+- QA has not passed this exact version
+- the branch was changed or deleted since
+- it is built on another ticket that has not passed or is not in the queue
+- it conflicts with the integration branch or with another ticket in the queue
 
-- [ ] A queued branch is frozen. A small fix goes on `<KEY>b`
-- [ ] Tickets built on each other: each needs its own PASS, lowest queued first
-- [ ] A conflict: the worker who owns the code resolves it after the other has merged. QA checks only that
-- [ ] Speed-only work may skip QA if the timing and the same answers are proven. The coordinator records the PASS
+## What the merge script does
 
-## STOP
+1. Merges all queued tickets together in a separate folder. If one conflicts, it stays in the queue for later.
+2. Runs the security scan, `SCAN_CMD`, for example Snyk. This is the only place it runs.
+3. Builds and tests the result with `COMPILE_CMD` and `CHECK_CMD`. It skips this if `bin/check.sh` already passed on exactly the same code.
+4. Checks again that QA has not changed its mind and no branch has changed.
+5. Pushes, and marks the tickets as merged.
 
-A failed check pushed nothing.
+## Good to know
 
-1. Read the log it names.
-2. One ticket at fault: `bin/queue.sh drop <KEY> "<why>"`, and tell its worker. It counts as a FAIL.
-3. Two disagree: drop the later one.
-4. `bin/merge-loop.sh --start`. After a stop during a push, it first looks at whether the push arrived.
+- After a ticket is queued, do not change its branch. Put small fixes on a new branch, such as `SHOP-12b`.
+- If a ticket is built on another one, both need to pass QA. Queue the bottom one first.
+- If two tickets conflict, wait until the first is merged. Then the worker of the second one updates their branch, and QA checks only that update.
+- Work that only makes something faster does not need QA if the worker proves it is faster and still gives the same results. The coordinator then records the PASS.
 
-## A worker cannot push
+## When it prints STOP
 
-It leaves a git bundle. The coordinator checks that its commit equals the one in READY, pushes it as a new branch or a fast-forward, and reads it back.
+A test, a build or the push failed. If it was a test or a build, nothing was pushed.
+
+1. Open the log file it mentions.
+2. If one ticket caused it: `bin/queue.sh drop <KEY> "<why>"`, and tell its worker. The ticket now counts as failed.
+3. If two tickets do not work together, drop the newer one.
+4. Start it again: `bin/merge-loop.sh --start`. If it stopped while pushing, it first checks whether the push went through.
+
+## If a worker cannot push
+
+The worker saves the work as a git bundle. The coordinator checks that it is the same commit the worker reported, and pushes it.
 
 ## Before a deploy
 
-Keep the list at the top of `HANDOVER.md`, and add to it as tickets merge: tickets only safe together, servers to update first, new software the server needs, migrations that lock a table.
+Keep a list at the top of `HANDOVER.md` and add to it as tickets are merged:
+
+- tickets that must be deployed together
+- servers that must be updated before others
+- software the server needs first
+- database changes that block users while they run

@@ -19,18 +19,18 @@ queued = {tuple(l.split()) for l in read("merges/queue.txt").splitlines() if l.s
 if read("merges/STOPPED"): bad.append("merge loop stopped: " + read("merges/STOPPED").strip())
 elif not alive(read("locks/merge-loop.pid").strip()): bad.append("merge loop is not running" + (", and %d heads are queued" % len(queued) if queued else ""))
 
-for l in read("merges/SKIPPED").splitlines(): bad.append("queued but cannot merge, " + l)
+for l in read("merges/SKIPPED").splitlines(): bad.append("in the merge queue but cannot be merged: " + l)
 
 last = {}
 for t, key, what, sha, who, note in ev:
     if what in ("READY", "PASS", "FAIL", "QUEUED", "MERGED"): last[key] = (t, what, sha)
 for key, (t, what, sha) in sorted(last.items()):
-    if what == "READY" and age(t) > LATE_VERDICT: bad.append("%s: READY for %d min, no verdict" % (key, age(t)))
-    if what == "PASS": bad.append("%s: passed QA but is not queued" % key)
-    if what == "QUEUED" and (key, sha) not in queued: bad.append("%s: left the merge queue without merging" % key)
+    if what == "READY" and age(t) > LATE_VERDICT: bad.append("%s: waiting for QA for %d min" % (key, age(t)))
+    if what == "PASS": bad.append("%s: passed QA but is not queued for merging" % key)
+    if what == "QUEUED" and (key, sha) not in queued: bad.append("%s: is no longer in the merge queue, but was not merged" % key)
 
 new = ev[int(read("plane-copied").strip() or 0):]
-if new and age(new[0][0]) > LATE_PLANE: bad.append("%d events not in Plane yet, the oldest %d min" % (len(new), age(new[0][0])))
+if new and age(new[0][0]) > LATE_PLANE: bad.append("%d events are not in Plane yet, the oldest from %d min ago" % (len(new), age(new[0][0])))
 
 line = F + "/locks/line"
 for n in os.listdir(line) if os.path.isdir(line) else []:

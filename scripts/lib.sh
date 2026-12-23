@@ -7,7 +7,8 @@ mkdir -p "$FACTORY/merges" "$FACTORY/locks" "$FACTORY/proof"; touch "$EVENTS" "$
 die() { echo "$*" >&2; exit 1; }
 g() { git -C "$REPO" "$@"; }
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
-is_role() { [[ "$1" =~ ^(W[0-9]+|QA[0-9]+|PERF[0-9]*|TRACKER|COORD|merge-loop)$ ]]; }
+# Any role name is fine, as long as there is no ticket in it.
+is_role() { [[ "$1" =~ ^[A-Za-z][A-Za-z0-9_-]*$ ]] && [[ "$1" != *"$KEY-"[0-9]* ]]; }
 is_key() { [[ "$1" =~ ^[A-Za-z][A-Za-z0-9]*-[0-9]+[a-z]?$ ]]; }
 
 # lock <name> [now] / unlock <name>. The system frees it when the script ends, however it ends.

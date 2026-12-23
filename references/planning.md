@@ -1,48 +1,49 @@
-# From a project to sprints and tickets
+# Splitting a project into sprints and tickets
 
-Habits that work, not a form. A small job needs three tickets and no sprints. Use what fits the project.
+This is advice, not a form to fill in. A small job may need three tickets and no sprints. Use what fits.
 
 ## Sprints
 
-A sprint is something you could show, not a number of days. Name it by what works at the end: "People can sign in and see their orders".
+Each sprint should end with something you can show. Name it after that: "People can sign in and see their orders".
 
-A common order; merge, skip or swap:
+A good order for most projects. Combine, skip or swap steps as needed:
 
-1. The smallest thing that runs end to end and deploys
-2. Whatever is risky enough to change the plan
-3. What the product is for
+1. The smallest version that works from start to finish and can be deployed
+2. The parts most likely to cause trouble
+3. The main features
 4. The other features, most useful first
-5. Ready for real use
+5. Getting it ready for real users
 
-- [ ] Detail only the next one or two. Later ones stay rough
-- [ ] The owner agrees with the sprints before anything is filed
+- [ ] Plan only the next one or two sprints in detail
+- [ ] Show the sprints to the owner before creating anything in Plane
 
 ## Tickets
 
-Right size: one worker finishes it without waiting, QA checks it in one sitting, and no ticket beside it touches the same files. Too big: a parent with children. A shared foundation is its own ticket, first.
+A ticket is a good size when one worker can finish it alone and QA can test it in one go. Two tickets that are worked on at the same time should not change the same files. If a ticket is too big, make it a parent and split it into children.
 
-**Title:** what is true when it is done. "Customers can cancel an order", not "Cancel endpoint".
+**Title:** say what will be possible. "Customers can cancel an order", not "Cancel endpoint".
 
-| Section | Tip |
+**Sections for almost every ticket:**
+
+| Section | What to write |
 | --- | --- |
-| **Why** | One sentence, so the worker can decide small things alone |
-| **Done when** | What a test or a screenshot can show: "Cancelling a shipped order is refused, with the reason" |
-| **Where the behaviour comes from** | Link the file, screen or spec; do not retell it |
+| Why | One sentence. It helps the worker make small decisions |
+| Done when | A list of things you can test or see. Example: "Cancelling a shipped order is refused, and the page says why" |
+| Where the behaviour comes from | A link to the screen, the document or the old code |
 
-Those three on nearly every ticket. Others only when they help: What it does, Waits for, Not in this ticket, Careful with, How to check it, Open questions, or whatever this project needs.
+**Other sections, only if they help:** What it does, Waits for, Not in this ticket, Careful with, How to check it, Open questions, or anything else your project needs.
 
-- [ ] What, not how, unless how matters
-- [ ] No invented numbers or limits
+Say what is needed and let the worker decide how to build it. Do not make up numbers or limits.
 
-## File them
+## Creating them in Plane
 
-Write `plan.json`, in the shape of `plan.example.json`. Only `id` and `title` are required; any other field becomes a section.
+Write the plan in a file called `plan.json`. `plan.example.json` shows how. Each ticket needs only an `id` and a `title`; every other field you add becomes a section.
 
 ```bash
-bin/plane.py plan SHOP plan.json        # shows it, files nothing
-bin/plane.py plan SHOP plan.json --go   # files it
+bin/plane.py plan SHOP plan.json        # shows the plan, creates nothing
+bin/plane.py plan SHOP plan.json --go   # creates the sprints and tickets
 ```
 
-Running it again adds what is new and leaves existing tickets alone.
+You can run it again after adding tickets. It creates only the new ones and does not touch the others.
 
-When something is learned, change the plan: split, drop, reorder. One line on the ticket says why.
+Plans change. When you learn something new, split, remove or reorder tickets, and write why on the ticket.

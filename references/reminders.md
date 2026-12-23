@@ -1,91 +1,85 @@
 # Reminders
 
-Agents drift when a long conversation gets summarised. A scheduled reminder sends them back to the rules.
+In a long session, agents slowly forget the rules. A scheduled reminder makes them read the rules again.
 
-## Schedule
-
-| To | When | Text |
+| Who | How often | Text |
 | --- | --- | --- |
 | Coordinator | Every hour | [A](#a-coordinator-every-hour) |
 | Worker | Every 2 hours | [B](#b-worker-every-2-hours) |
 | QA | Every 2 hours | [C](#c-qa-every-2-hours) |
 | Tracker | Every 30 minutes | [D](#d-tracker-every-30-minutes) |
-| Coordinator | Once a day, in the evening | [E](#e-coordinator-once-a-day) |
+| Coordinator | Every evening | [E](#e-coordinator-every-evening) |
 | Coordinator | Every 10 minutes | [F](#f-coordinator-every-10-minutes) |
 
-The times are starting points.
+Change the times to suit your project.
 
-## Set them up
+## Setting them up
 
-**Each agent schedules its own,** in its first turn. The text goes to that same conversation, so nobody has to pass it on.
+Each agent schedules its own reminder when it starts. The reminder arrives in the agent's own conversation.
 
-| Where it runs | Tool | Note |
-| --- | --- | --- |
-| T3 Code | `schedule_task` with `bindToCurrentThread: true`, `sendMode: "auto"` | Reaches an agent in the middle of a long turn |
-| Claude Code | `CronCreate`, recurring | Lost when the session closes, and expires after 30 days |
-| Codex, or any other | Its own scheduler, or the system's (cron, launchd) running a command that sends the text to that conversation | Test that one arrives before relying on it |
+| Where the agent runs | How |
+| --- | --- |
+| T3 Code | `schedule_task` with `bindToCurrentThread: true` and `sendMode: "auto"` |
+| Claude Code | `CronCreate`, recurring. It is lost when the session closes, and it stops after 30 days |
+| Codex or another agent | Its own scheduler, or cron or launchd with a command that sends the text to that conversation. Check that the first one arrives |
 
-- [ ] Replace `<FACTORY>` and `<SKILL>` with the real paths
-- [ ] Give the coordinator the next run time
-- [ ] One schedule per text. List them first, and delete duplicates. The coordinator has three: A, E and F
-- [ ] After a new login, check they still exist
-- [ ] An agent that is stuck gets no reminder. More messages make it worse
-
-When a rule changes, change `RULES.md`. The reminders only point to it, so they stay right.
+- [ ] Replace `<FACTORY>` and `<SKILL>` with the real folders
+- [ ] Look at the reminders you already have first, so you do not add the same one twice
+- [ ] Tell the coordinator when the next one runs
 
 ## The texts
 
 ### A. Coordinator, every hour
 
 ```
-FACTORY REMINDER. Read <FACTORY>/RULES.md. Run <FACTORY>/bin/health.py and fix what it prints. Then check:
-[ ] no agent stuck, or idle while work waits
-[ ] every worker is on the most logical ticket
-[ ] nothing is waiting on me: no relaying, no small fix, no question I can answer
-[ ] no verdict older than 30 minutes. If one is, remove the cause
-To the owner, three lines at most: merged, blocked, what you did. Nothing changed: one line.
+FACTORY REMINDER. Read <FACTORY>/RULES.md. Run <FACTORY>/bin/health.py and fix what it shows. Then check:
+[ ] every agent is running, and nobody is without work
+[ ] every worker has the ticket that makes most sense now
+[ ] nobody is waiting for me
+[ ] no ticket has waited more than 30 minutes for QA. If one has, find out why and fix that
+Then tell the owner in at most three lines: what was merged, what is blocked, what you did. If nothing changed, say so in one line.
 ```
 
 ### B. Worker, every 2 hours
 
 ```
-FACTORY REMINDER. Read <FACTORY>/RULES.md, then carry on without replying.
-[ ] each ticket in its own slot and branch; slots I finished with are given back
-[ ] small fixes went to a subagent
-[ ] bin/check.sh before READY, and READY goes straight to QA
-No ticket: ask the coordinator for one.
+FACTORY REMINDER. Read <FACTORY>/RULES.md, check this list, and continue your work. No reply needed.
+[ ] each of my tickets has its own checkout, and I gave back the ones I no longer use
+[ ] small fixes from QA went to a subagent
+[ ] I run bin/check.sh before I say a ticket is ready, and I tell QA directly
+If you have no ticket, ask the coordinator for one.
 ```
 
 ### C. QA, every 2 hours
 
 ```
-FACTORY REMINDER. Read <FACTORY>/RULES.md, then carry on without replying.
-[ ] the diff only, and the worker's log instead of a rerun
-[ ] no verdict of mine older than 30 minutes
-[ ] findings went straight to the worker, all in one message
-[ ] every PASS is reported and queued
+FACTORY REMINDER. Read <FACTORY>/RULES.md, check this list, and continue your work. No reply needed.
+[ ] I test only what the ticket changed, and I do not repeat the worker's tests
+[ ] no ticket has waited more than 30 minutes for me
+[ ] I send problems straight to the worker, all in one message
+[ ] every ticket I passed is reported and in the queue
 ```
 
 ### D. Tracker, every 30 minutes
 
 ```
-Run <FACTORY>/bin/report.sh new. Nothing printed: stop, no reply.
-Otherwise copy the events to Plane as in <SKILL>/references/plane.md, then run
-<FACTORY>/bin/report.sh copied <last line that is really in Plane>. Close parents whose children are all done.
+Run <FACTORY>/bin/report.sh new. If it prints nothing, stop here. No reply needed.
+Otherwise copy the lines to Plane as described in <SKILL>/references/plane.md. Then run
+<FACTORY>/bin/report.sh copied <number of the last line you copied>. Close parent tickets whose children are all done.
 ```
 
-### E. Coordinator, once a day
+### E. Coordinator, every evening
 
 ```
-FACTORY REMINDER, daily.
-[ ] tell the owner: finished today, left, what needs them
-[ ] HANDOVER.md is current, with the "before a deploy" list on top
-[ ] THREADS.md and the reminders match the agents that run
-[ ] today's lesson is a rule in RULES.md, and a rule nobody needs is gone
+FACTORY REMINDER, end of the day.
+[ ] tell the owner what was finished today, what is left, and what needs them
+[ ] update HANDOVER.md, including the "Before a deploy" list
+[ ] every agent is still running and has its reminder
+[ ] if something went wrong today, add a rule to RULES.md. Remove rules nobody needs
 ```
 
 ### F. Coordinator, every 10 minutes
 
 ```
-Run <FACTORY>/bin/health.py. Nothing printed: stop, no reply. Otherwise deal with each line.
+Run <FACTORY>/bin/health.py. If it prints nothing, stop here. No reply needed. Otherwise fix each problem it shows.
 ```

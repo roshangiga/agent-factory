@@ -1,68 +1,84 @@
-# Who does what
+# Checklists
 
 [Coordinator](#coordinator) | [Worker](#worker) | [QA](#qa) | [Tracker](#tracker) | [Fast lane](#fast-lane)
 
-Run commands from the factory folder, with your name in front: `FACTORY_ROLE=W1 bin/report.sh ...`
+Run every command from the factory folder with your name in front, for example `FACTORY_ROLE=W1 bin/report.sh ...`. In the commands, `<KEY>` is the ticket, such as `SHOP-12`, and `<sha>` is the full commit id.
 
 ## Coordinator
 
-**Next ticket:** the first that applies. It unblocks others; it finishes something almost done; it is risky, so we learn early; it suits the free worker and touches files nobody else is in.
+**Choosing the next ticket.** Take the first one that fits:
 
-**Stuck agent** (not started after about 10 minutes):
+1. Other tickets are waiting for it
+2. It completes a feature that is almost finished
+3. It is risky, so it is better to find problems early
+4. The free worker knows that code, and nobody else is changing the same files
 
-1. Look at its branch and proof folder.
-2. Cancel its queued messages. This may clear all of them.
-3. Send one message that replaces them.
-4. Still stuck: give the ticket to an agent that runs, and tell both.
+**When an agent does not start within about 10 minutes:**
+
+1. Check its branch and its proof folder to see what is already done.
+2. Cancel the messages waiting for it.
+3. Send one new message with everything it needs to know.
+4. If it still does not start, give the ticket to another agent and tell both.
 
 **After a compaction or a new login:**
 
 - [ ] Read `RULES.md`, then `HANDOVER.md`
-- [ ] `bin/merge-loop.sh --start`, then `bin/health.py`
-- [ ] Restart missing agents from `BRIEFS.md` under the same name
-- [ ] `bin/pool.sh status`: free the slots of agents that are gone, after looking inside
-- [ ] Reminders still scheduled
+- [ ] Run `bin/merge-loop.sh --start`, then `bin/health.py`
+- [ ] Start any missing agent again with its message from `BRIEFS.md` and the same name
+- [ ] Run `bin/pool.sh status`. If an agent is gone, check its checkout for unsaved work, then give it back
+- [ ] Check that all reminders are still scheduled
 
 ## Worker
 
-- [ ] `bin/pool.sh take W1 -b <KEY>`, and work in the path it prints
-- [ ] `bin/report.sh START <KEY>`
-- [ ] Shared numbers, such as migrations: `bin/claim.sh migration <KEY>`
-- [ ] Merge the integration branch in once, commit, then `bin/check.sh <KEY>`
-- [ ] Push, `bin/report.sh READY <KEY> <sha> "<what it does; what I did not check>"`, and tell QA
-- [ ] `bin/pool.sh give W1 <path>`, then the next ticket. Do not wait for the verdict
+- [ ] Get a checkout: `bin/pool.sh take W1 -b <KEY>`. It prints a folder; work there
+- [ ] Say you started: `bin/report.sh START <KEY>`
+- [ ] If you need the next number of something shared, such as a migration: `bin/claim.sh migration <KEY>`
+- [ ] If you fix a bug, add a test that fails without your fix, so the bug cannot come back unnoticed
+- [ ] When finished: merge the latest integration branch into yours, commit, and run `bin/check.sh <KEY>`
+- [ ] Push, then `bin/report.sh READY <KEY> <sha> "<what it does, and what you did not test>"`
+- [ ] Tell QA it is ready
+- [ ] Give the checkout back: `bin/pool.sh give W1 <folder>`
+- [ ] Start the next ticket. Do not wait for QA
 
-The branch moved during your checks? Send READY anyway; the merge tests the result.
+If someone else's work is merged while your tests run, you do not have to start over. The tests run again when your ticket is merged.
 
-FAIL comes back: `bin/pool.sh take W1 <KEY>`, fix the returned points, READY again.
+If QA returns your ticket: `bin/pool.sh take W1 <KEY>`, fix what QA listed, and send it again.
 
 ## QA
 
-- [ ] `bin/pool.sh take QA1 <sha>`
-- [ ] Read the worker's log in `proof/<KEY>/` instead of running it again
-- [ ] Try to break what changed. Then break the new code on purpose: does a test notice?
-- [ ] Verdict in `proof/<KEY>/qa-verdict.md` within about 30 minutes. Builds queued too long: judge by reading, say so, run the rest later
-- [ ] PASS: `bin/report.sh PASS <KEY> <sha> "<note>"`, then `bin/queue.sh add <KEY> <sha>`
-- [ ] FAIL: `bin/report.sh FAIL <KEY> <sha> "<note>"`, then one message to the worker with every reason and its fix. Works on a queued ticket too
-- [ ] `bin/pool.sh give QA1 <path>`
+- [ ] Get the exact version to test: `bin/pool.sh take QA1 <sha>`
+- [ ] Read the worker's test results in `proof/<KEY>/`. Do not run the same tests again
+- [ ] Try to break what the ticket changed
+- [ ] **Regression testing:** find the features that use the changed code, and check that they still work as they did before the change
+- [ ] **Mutation testing:** break the new code on purpose, one small change at a time (each one is called a mutant), and run the tests. If they still pass, a test is missing. A few mutants in the most important lines are enough
+- [ ] Write the result in `proof/<KEY>/qa-verdict.md`
+- [ ] It passes: `bin/report.sh PASS <KEY> <sha> "<note>"`, then `bin/queue.sh add <KEY> <sha>`
+- [ ] It fails: `bin/report.sh FAIL <KEY> <sha> "<note>"`, then send the worker one message with every problem and how to fix it
+- [ ] Undo your test changes and give the checkout back: `bin/pool.sh give QA1 <folder>`
 
-A returned ticket: check the returned points only.
+Aim for about 30 minutes. If your tests are stuck waiting for the machine, decide from reading the code, write down what you could not run, and run it later.
 
-FAIL is for wrong behaviour, a "done when" not met, or an untrue claim. A missing test or a wording fix is a PASS plus the fast lane. A leak or lost data: tell the coordinator at once.
+When a ticket comes back to you, check only the problems you reported.
+
+| You found | Result |
+| --- | --- |
+| It does something wrong, or something in "Done when" is missing | FAIL |
+| Only a missing test, a wording mistake or a small layout problem | PASS, and send the fix through the fast lane |
+| Private data leaks, or data is lost | FAIL, and tell the coordinator at once |
 
 ## Tracker
 
-- [ ] Copy new events to Plane (`plane.md`)
-- [ ] Close parents whose children are all done
-- [ ] When asked, compare the code with what was promised. Never count tickets as proof
+- [ ] Copy new events to Plane (see `plane.md`)
+- [ ] Close a parent ticket when all its children are done
+- [ ] When asked how much is finished, check the code. Closed tickets are not proof
 
 ## Fast lane
 
-For a fix that fits in a few lines.
+For fixes of a few lines:
 
-1. QA sends it to the ticket's worker, with the exact fix.
-2. The worker gives it to a subagent and carries on.
-3. It goes on `<KEY>b`: `bin/pool.sh take W1 <passed sha>`, then `git switch -c <KEY>b`. A passed branch never moves, or its ticket cannot merge.
-4. The same QA looks at that diff once. PASS: queue `<KEY>b`. Fails again: leave it out and log it.
+1. QA sends the fix to the worker who built the ticket.
+2. The worker lets a subagent make it and continues with their own work.
+3. The fix goes on a new branch named after the ticket with a `b`, such as `SHOP-12b`: run `bin/pool.sh take W1 <sha that passed>`, then `git switch -c SHOP-12b`. Do not add it to the original branch: that one was approved as it is, and changing it stops it from merging.
+4. The same QA looks at the fix once. If it is good, it is queued like any other ticket. If not, leave it out and write it down.
 
-Never "in your next branch". Those get lost.
+Do it now. Fixes saved for "the next ticket" get forgotten.
