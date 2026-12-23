@@ -2,7 +2,7 @@
 # Checkouts from the treehouse pool (https://github.com/kunchenguid/treehouse).
 #   pool.sh take <role> -b <new branch>     new branch, cut from the integration branch
 #   pool.sh take <role> <branch or sha>     existing branch, or a commit (detached)
-#   pool.sh give <path>                     refuses when work would be lost
+#   pool.sh give <role> <path>              refuses when it is not yours, or work would be lost
 #   pool.sh status
 # take prints the path, and nothing else, on stdout.
 set -euo pipefail
@@ -11,7 +11,7 @@ command -v treehouse >/dev/null || die "treehouse is not installed: https://gith
 cd "$REPO"
 case "${1:-}" in
 take)
-  role=${2:?role}; [ $# -ge 3 ] || die "give -b <new branch>, a branch or a commit"
+  role=${2:?role}; is_role "$role" || die "use your name as the role: W1, QA1, PERF ..."; [ $# -ge 3 ] || die "give -b <new branch>, a branch or a commit"
   g fetch -q "$REMOTE"
   if [ "$3" = -b ]; then
     b=${4:?branch name}
@@ -28,11 +28,11 @@ take)
   fi
   echo "$p";;
 give)
-  p=${2:?path}
+  role=${2:?role}; p=${3:?path}
   [ -z "$(git -C "$p" status --porcelain)" ] || die "$p has uncommitted files: commit them first"
   h=$(git -C "$p" rev-parse HEAD)
   [ -n "$(git -C "$p" for-each-ref --contains "$h" --format='%(refname)' refs/heads refs/remotes)" ] || die "HEAD of $p is on no branch: name one first"
-  cd /; treehouse return "$p" </dev/null;;
+  cd /; treehouse return --if-lease-holder "$role" "$p" </dev/null;;
 status) treehouse status;;
 *) sed -n 3,7p "$0" >&2; exit 2;;
 esac

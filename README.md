@@ -5,7 +5,7 @@ A skill for Claude Code: set up and run a software factory on any project.
 **Use it in every project:**
 
 ```
-git clone <this repo> ~/.claude/skills/agent-factory
+git clone https://github.com/roshangiga/agent-factory ~/.claude/skills/agent-factory
 ```
 
 Then say: "Set up a factory for this project."

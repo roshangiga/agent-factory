@@ -5,7 +5,7 @@ Do the steps in order. Do not start the next one until its check passes.
 ## 1. Collect
 
 - [ ] Repo path
-- [ ] Integration branch, where work lands (not a protected one)
+- [ ] Integration branch, where work lands. Not a protected one, and it exists on the remote
 - [ ] Plane project and its key, for example `SHOP`
 - [ ] The judge: the existing system or the spec that says what is correct
 - [ ] The commands that scan, compile and test the project
@@ -19,23 +19,23 @@ bash <this skill>/scripts/factory-init.sh --dir ~/factory/shop --key SHOP --repo
 ```
 
 - [ ] `~/factory/shop` has `bin/`, `RULES.md`, `BRIEFS.md`, `THREADS.md`, `HANDOVER.md`, `TICKET.md`, `factory.env`
-- [ ] `factory.env` is filled in: protected branches and the three commands
+- [ ] `factory.env` is filled in: protected branches and the commands. Nothing merges while `CHECK_CMD` is empty
+- [ ] The judge is written in `RULES.md`
 - [ ] No key or password is in it
 
 ## 3. Treehouse
 
-[Treehouse](https://github.com/kunchenguid/treehouse) (MIT) keeps a pool of ready checkouts, so each agent starts with a warm build. Install it as its README says, then put this in `treehouse.toml` in the repo:
+[Treehouse](https://github.com/kunchenguid/treehouse) (MIT) keeps a pool of ready checkouts, so each agent starts with a warm build. Install it as its README says, then commit this as `treehouse.toml` in the repo:
 
 ```toml
 max_trees = 10            # about two per agent
 base_branch = "develop"   # your integration branch
-unique_leaf = true        # each slot has its own folder name
+worktree_path = "{repo_parent}/{repo}-pool/{repo}-{slot}"
 ```
 
 - [ ] `treehouse --version` answers (these scripts were tested with v3.1.8)
-- [ ] `bin/pool.sh take test -b pool-test` prints a path
-- [ ] `bin/pool.sh give <that path>` takes it back
-- [ ] The pool is not inside a hidden folder: some test runners find nothing there
+- [ ] `bin/pool.sh take COORD <a commit of the integration branch>` prints a path beside the repo
+- [ ] `bin/pool.sh give COORD <that path>` takes it back
 
 ## 4. Plane MCP
 
@@ -61,11 +61,11 @@ Register a small start script as the command. It reads the token from the keycha
 | `PLANE_WORKSPACE_SLUG` | your workspace |
 | `PLANE_API_KEY` | read from the keychain when it starts, never written in a file |
 | `PLANE_MCP_MODE` | `write` for the tracker and coordinator, `read` for everyone else |
-| `PLANE_UPLOAD_DIRECTORY` | the factory's `proof/` folder, so screenshots can be attached |
+| `PLANE_UPLOAD_DIRECTORY` | the factory's `proof/` folder. It turns on `upload_local_issue_attachment` |
 
 - [ ] `/mcp` shows it connected
 - [ ] `list_projects` returns your project
-- [ ] `list_issue_statuses` shows every state in `plane.md`
+- [ ] `list_issue_statuses` shows every state in `plane.md`. A new project lacks some: create them with `call_plane_api`, or in Plane under the project's States
 - [ ] A test comment appears on a test ticket
 
 ## 5. Tickets
@@ -76,27 +76,30 @@ Register a small start script as the command. It reads the token from the keycha
 
 ## 6. Agents
 
-Start one worker, one QA and a tracker. Add more only when builds are not already waiting.
+Start W1, QA1 and TRACKER. Add more only when builds are not already waiting.
 
 - [ ] Each got its message from `BRIEFS.md`
+- [ ] Each is named by its role and a number: `W1`, `W2`, `QA1`, `PERF`, `TRACKER`, `COORD`. Never a ticket, because agents outlive tickets
 - [ ] Each id is in `THREADS.md`
 - [ ] Each has set its own reminder and told you the next run time (`reminders.md`)
+- [ ] You have set yours: texts A, E and F
 
-## 7. Scripts that run by themselves
+## 7. Merge loop
 
 ```bash
-cd ~/factory/shop && nohup bin/merge-loop.sh --loop >> merges/loop.log 2>&1 &
+~/factory/shop/bin/merge-loop.sh --start
 ```
 
-- [ ] `merges/loop.log` shows it started
-- [ ] `bin/health.py` runs every 10 minutes and reaches the coordinator only when it prints something
+- [ ] It prints "loop started"
+- [ ] `bin/health.py` prints nothing
 
 ## 8. Prove it
 
 Send one small ticket through before giving out more.
 
-- [ ] Worker took a slot and sent READY to QA
+- [ ] Worker took a slot, `bin/check.sh` passed, and READY went to QA
 - [ ] QA answered PASS, and the head was queued
 - [ ] The loop merged and pushed it
 - [ ] Plane shows Done, with the merge commit
+- [ ] Two tickets merged in one batch, and `merges/loop.log` does not say "skipped": your test command works in a fresh checkout too
 - [ ] Nobody had to ask the owner anything

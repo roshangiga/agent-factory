@@ -31,9 +31,11 @@ Two that are equal: the earlier sprint. Say why in one line on the ticket.
 **Back after a compaction or a new login:**
 
 - [ ] Read `RULES.md`, then `HANDOVER.md`
-- [ ] Set the reminder again if it is gone
-- [ ] Run `bin/health.py`
-- [ ] Compare `THREADS.md` with what is really running
+- [ ] `bin/merge-loop.sh --start`. If one is already running it says so. After a crash it records what had already merged
+- [ ] `bin/health.py`
+- [ ] Missing agents: start them again from `BRIEFS.md`, under the same name, and update `THREADS.md`
+- [ ] `bin/pool.sh status`: give back slots held by agents that are gone. Look inside first; unsaved work belongs to the ticket
+- [ ] Every reminder is still scheduled
 
 **The owner decides only:** deploys, production, spending, protected branches, missing access, anything that cannot be undone.
 
@@ -42,8 +44,8 @@ Two that are equal: the earlier sprint. Say why in one line on the ticket.
 **Start:**
 
 - [ ] Read the ticket and its "Done when"
-- [ ] `bin/pool.sh take <me> -b <KEY>`, and work only in that path
-- [ ] `bin/report.sh START <KEY>`
+- [ ] `bin/pool.sh take <W1> -b <KEY>`, and work only in that path
+- [ ] `FACTORY_ROLE=<W1> bin/report.sh START <KEY>`. Your name goes in front every time
 - [ ] See how the judge behaves, and how good open-source code does the same job
 
 **Build:**
@@ -56,20 +58,22 @@ Two that are equal: the earlier sprint. Say why in one line on the ticket.
 **READY:**
 
 - [ ] Integration branch merged in, once
-- [ ] Checks passed on this exact commit, log saved in `proof/<KEY>/`
+- [ ] `bin/check.sh <KEY>` passed on this exact commit. It saves the logs in `proof/<KEY>/`, and lets the merge skip the same tests
 - [ ] Every "Done when" and every earlier finding is listed with its proof
 - [ ] Screenshots for anything visible, light and dark
 - [ ] What I did not check is written down
 - [ ] Pushed, then `bin/report.sh READY <KEY> <sha> "<note>"`, then the READY message to QA
-- [ ] Slot returned with `bin/pool.sh give <path>`. Next ticket.
+- [ ] Slot returned with `bin/pool.sh give <W1> <path>`. Next ticket.
 
-If the branch moves while checks run, send READY anyway. The merge loop tests the combined result.
+If the integration branch moves while checks run, send READY anyway. The merge loop tests the combined result.
+
+**A FAIL comes back:** `bin/pool.sh take <W1> <KEY>` gives you the branch again. Fix the returned points, then do READY again.
 
 ## QA
 
 **Check:**
 
-- [ ] The exact commit, in my own slot
+- [ ] `bin/pool.sh take <QA1> <sha>`: the exact commit, in my own slot
 - [ ] The worker's log for that commit is green. I read it; I do not rerun it
 - [ ] Each "Done when" against its proof
 - [ ] The attacks below that fit this change
@@ -89,7 +93,8 @@ If the branch moves while checks run, send READY anyway. The merge loop tests th
 
 - [ ] Written in `proof/<KEY>/qa-verdict.md`, including what did not run
 - [ ] PASS: `bin/report.sh PASS <KEY> <sha> "<note>"`, then `bin/queue.sh add <KEY> <sha>`
-- [ ] FAIL: `bin/report.sh FAIL <KEY> <sha> "<note>"`, then one message to the worker with every reason and its exact fix
+- [ ] FAIL: `bin/report.sh FAIL <KEY> <sha> "<note>"`, then one message to the worker with every reason and its exact fix. It works on a queued ticket too: it will not merge
+- [ ] My test changes undone, slot given back
 
 A returned head is checked on the returned points only. If builds are queued too long, give the verdict on review, say so, and run the rest later.
 
@@ -104,6 +109,7 @@ A returned head is checked on the returned points only. If builds are queued too
 - [ ] Copy new events to Plane (`plane.md`)
 - [ ] Close parents whose children are all finished, or say which child is missing
 - [ ] List open tickets, and what each one blocks or waits for
+- [ ] Use agent names as they are: W1, QA1. Never a ticket in a name, for subagents too
 - [ ] When asked: compare the code with the judge and report gaps. Never round up
 
 ## Fast lane
@@ -112,10 +118,10 @@ For a fix that fits in a few lines: a missing test, wording, layout, one wrong v
 
 1. QA sends it straight to the ticket's worker, with the exact fix.
 2. The worker gives it to a subagent and carries on.
-3. It goes on the ticket's branch, or on `<KEY>b` once the ticket has merged.
+3. It goes on `<KEY>b`: `bin/pool.sh take <W1> <passed sha>`, then `git switch -c <KEY>b`. A branch that passed never moves again, or its ticket cannot merge.
 4. Test only what it touched.
 5. The same QA looks at that diff once.
-6. PASS: queue it. A second failure: take it out, log it, ship the rest.
+6. PASS: queue `<KEY>b`. A second failure: leave it out and log it. The ticket ships without it.
 
 Never a new ticket. Never "in your next branch": those get lost.
 

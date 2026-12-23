@@ -15,7 +15,6 @@ _Updated: date_
 
 ## Back after a new login
 
-- [ ] Reminders still scheduled?
-- [ ] `bin/health.py`
-- [ ] Merge loop: `tail merges/loop.log`
-- [ ] `THREADS.md` matches the running agents
+- [ ] `{{FACTORY}}/bin/merge-loop.sh --start`
+- [ ] `{{FACTORY}}/bin/health.py`
+- [ ] The rest of "Back after a compaction" in `{{SKILL}}/references/roles.md`

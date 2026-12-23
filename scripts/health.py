@@ -14,10 +14,12 @@ def alive(pid):
 now = dt.datetime.now().astimezone()
 def age(t): return (now - dt.datetime.strptime(t, "%Y-%m-%dT%H:%M:%S%z")).total_seconds() / 60
 
-ev = [l.split("\t") for l in read("events.tsv").splitlines()]
+ev = [l.split("\t") for l in read("events.tsv").split("\n") if l.count("\t") == 5]
 queued = {tuple(l.split()) for l in read("merges/queue.txt").splitlines() if l.strip()}
 if read("merges/STOPPED"): bad.append("merge loop stopped: " + read("merges/STOPPED").strip())
 elif not alive(read("locks/merge-loop.pid").strip()): bad.append("merge loop is not running" + (", and %d heads are queued" % len(queued) if queued else ""))
+
+for l in read("merges/SKIPPED").splitlines(): bad.append("queued but cannot merge, " + l)
 
 last = {}
 for t, key, what, sha, who, note in ev:

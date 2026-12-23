@@ -15,10 +15,10 @@ mkdir -p "$dir/bin"; dir="$(cd "$dir" && pwd)"; mkdir -p "$dir/merges" "$dir/loc
 for f in "$here"/*; do n=$(basename "$f"); [ "$n" = factory-init.sh ] || [ ! -f "$f" ] || { cp "$f" "$dir/bin/$n"; chmod +x "$dir/bin/$n"; }; done
 for f in "$here"/../assets/*; do n=$(basename "$f")
   if [ -e "$dir/$n" ]; then echo "kept $n"; continue; fi
-  KEY="$key" REPO="$repo" BRANCH="$branch" FDIR="$dir" python3 - "$f" "$dir/$n" <<'P'
+  KEY="$key" REPO="$repo" BRANCH="$branch" FDIR="$dir" SKILL="$(cd "$here/.." && pwd)" python3 - "$f" "$dir/$n" <<'P'
 import os, sys
 s = open(sys.argv[1]).read()
-for k, v in (("KEY", "KEY"), ("REPO", "REPO"), ("BRANCH", "BRANCH"), ("FACTORY", "FDIR")): s = s.replace("{{%s}}" % k, os.environ[v])
+for k, v in (("KEY", "KEY"), ("REPO", "REPO"), ("BRANCH", "BRANCH"), ("FACTORY", "FDIR"), ("SKILL", "SKILL")): s = s.replace("{{%s}}" % k, os.environ[v])
 open(sys.argv[2], "w").write(s)
 P
   echo "made $n"

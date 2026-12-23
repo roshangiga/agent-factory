@@ -11,6 +11,7 @@ Agents drift when a long conversation gets summarised. A scheduled reminder send
 | QA | Every 2 hours | [C](#c-qa-every-2-hours) |
 | Tracker | Every 30 minutes | [D](#d-tracker-every-30-minutes) |
 | Coordinator | Once a day, in the evening | [E](#e-coordinator-once-a-day) |
+| Coordinator | Every 10 minutes | [F](#f-coordinator-every-10-minutes) |
 
 The times are starting points. Make them longer if agents answer "nothing to do" most of the time.
 
@@ -24,9 +25,9 @@ The times are starting points. Make them longer if agents answer "nothing to do"
 | Claude Code | `CronCreate`, recurring | Lost when the session closes, and expires after 30 days |
 | Neither | The system's own scheduler sends the message | |
 
-- [ ] Replace `<FACTORY>` with the real path
+- [ ] Replace `<FACTORY>` and `<SKILL>` with the real paths
 - [ ] Give the coordinator the next run time
-- [ ] Only one reminder per agent: list them first, and delete the old one
+- [ ] One schedule per text. List them first, and delete duplicates. The coordinator has three: A, E and F
 - [ ] After a new login, check they still exist
 - [ ] An agent that is stuck gets no reminder. More messages make it worse
 
@@ -52,10 +53,10 @@ Reply to the owner in three lines at most: merged, blocked, what you did. Nothin
 
 ```
 FACTORY REMINDER, worker. Read <FACTORY>/RULES.md. Then check, and carry on without replying:
-[ ] I am on one ticket, in a treehouse slot, on its own branch
+[ ] each ticket of mine is in its own treehouse slot, on its own branch
 [ ] builds and tests go through bin/heavy.py
 [ ] small fixes from QA went to a subagent, and I kept working
-[ ] READY goes straight to QA, with proof and what I did not check
+[ ] bin/check.sh passed before READY, and READY goes straight to QA, with proof and what I did not check
 [ ] I returned the slots I no longer use, and stopped only what I started
 Write to the coordinator only for BLOCKED or SCOPE. No ticket in hand: ask for one.
 ```
@@ -76,11 +77,11 @@ Write to the coordinator only for a P1, a blocker or a scope question.
 
 ```
 FACTORY REMINDER, tracker. Run <FACTORY>/bin/report.sh new. Nothing printed: stop here, no reply.
-Otherwise copy the events to Plane with the Plane MCP, as in the skill's plane.md:
-[ ] one state and one comment per ticket, the latest
+Otherwise copy the events to Plane with the Plane MCP, as in <SKILL>/references/plane.md:
+[ ] the state of the latest event, and one comment with every new note and screenshot
 [ ] Done only on MERGED
 [ ] parents with every child finished are closed
-Then run <FACTORY>/bin/report.sh copied <last line number>. Reply only if something in Plane does not add up.
+Then run <FACTORY>/bin/report.sh copied <last line that is really in Plane>. Reply only if something in Plane does not add up.
 ```
 
 ### E. Coordinator, once a day
@@ -93,4 +94,11 @@ FACTORY REMINDER, daily.
 [ ] disk under 90 %, no checkouts outside the pool
 [ ] every reminder is still scheduled
 [ ] today's lesson, if there was one, is a rule in RULES.md
+```
+
+### F. Coordinator, every 10 minutes
+
+```
+FACTORY HEALTH. Run <FACTORY>/bin/health.py. Nothing printed: stop here, no reply.
+Otherwise deal with each line, following <FACTORY>/RULES.md. Tell the owner only what you cannot solve.
 ```

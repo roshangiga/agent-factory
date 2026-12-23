@@ -6,7 +6,7 @@ Measure before you name a cause. `bin/heavy.py --status` and `bin/health.py` fir
 
 | You see | Usual cause | Do |
 | --- | --- | --- |
-| Builds wait, machine half idle | `HEAVY_SLOTS` is too low | Raise it by one, then look again |
+| Builds wait, machine half idle | `HEAVY_SLOTS` too low, or free memory under `HEAVY_MIN_FREE_GB`; `heavy.py --status` shows both | Change one, then look again |
 | Builds wait, machine full | Too many agents | Fewer agents, or smaller checks |
 | One merge takes hours | Its checks run too much | Test only what changed |
 | Verdicts take over an hour | QA reruns or widens checks, or waits for builds | Diff only; verdict on review, the rest later |

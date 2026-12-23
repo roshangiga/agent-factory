@@ -6,11 +6,14 @@ Plane is what the owner reads. Use the Plane MCP for everything here.
 
 `Backlog > Ready > In progress > In review > Done`, plus `Needs a person` and `Cancelled`.
 
+- [ ] Create the missing ones once, during setup. Plane's own set is smaller
+- [ ] `Needs a person` is set by the coordinator: a deploy, access or spending
+
 ## How it updates
 
 1. Agents run `bin/report.sh`. Each run adds one line to `events.tsv`.
 2. The tracker's reminder fires. It runs `bin/report.sh new`, which prints the lines not yet in Plane.
-3. For each line it moves the ticket and adds one comment, as below.
+3. For each ticket it sets the state of the latest event, and puts all the new notes in one comment.
 4. It runs `bin/report.sh copied <last line number>`.
 
 | Event | State | Comment |
@@ -23,7 +26,8 @@ Plane is what the owner reads. Use the Plane MCP for everything here.
 | MERGED | Done | Merged at <short sha> |
 | BLOCKED | unchanged | Blocked: <note> |
 
-- [ ] Several events for one ticket become one comment and one state, the latest
+- [ ] The latest event decides the state. No note is dropped: a PASS often arrives together with QUEUED and MERGED, and its note and screenshots still go in
+- [ ] `copied` goes up only to the last line that is really in Plane
 - [ ] A key ending in `b` (`SHOP-12b`) is a follow-up: comment on `SHOP-12`, and do not reopen it
 - [ ] Done only on MERGED, never on PASS
 - [ ] Before commenting, look at the last comment, so nothing is posted twice
@@ -35,7 +39,9 @@ Plane is what the owner reads. Use the Plane MCP for everything here.
 | Find the project, states, sprints | `list_projects`, `list_issue_statuses`, `list_cycles` |
 | Read a ticket with its comments | `get_issue_context` |
 | Move a ticket | `update_issue` |
-| Comment, with pictures | `upload_local_issue_attachment`, then `create_comment` |
+| Attach a picture, hosted server | `upload_issue_attachment` |
+| Attach a picture, local server | `upload_local_issue_attachment` |
+| Comment, with those pictures | `create_comment` |
 | File a ticket, or a child | `create_issue`, with `parent_issue_id` for a child |
 | List a sprint | `list_issues` with `project_id` and `cycle_id`; follow `next_cursor` |
 | Anything else | `call_plane_api` |
