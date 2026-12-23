@@ -39,6 +39,7 @@ FACTORY REMINDER. Read <FACTORY>/RULES.md. Then check:
 [ ] no ticket says something is missing or could not be tested. If one does, have it installed or built now
 [ ] no ticket has waited more than 30 minutes for QA. If one has, find out why and fix that
 Then tell the owner in at most three lines: what was merged, what is blocked, what you did. If nothing changed, say so in one line.
+If tickets are in Needs a person, add one line for each: what the owner has to do, and since when it waits. Do not stop work for it.
 ```
 
 ### B. Worker, every 2 hours

@@ -22,6 +22,7 @@ bash <this skill>/scripts/factory-init.sh --dir ~/factory/shop --key SHOP --repo
 - [ ] Fill in `factory.env`: the protected branches and the commands. Without a `CHECK_CMD`, nothing will merge
 - [ ] `CHECK_CMD` runs before every merge, so it is what catches old features that break. Let it run all tests. If that takes too long, let it test the changed parts and everything that uses them
 - [ ] Fill in "How we know something is correct" in `RULES.md`
+- [ ] `BUILD_DIRS` and `CLEAN_CMD` tell the cleanup what this project leaves behind. Try it with `bin/cleanup.sh --dry-run`, which removes nothing
 - [ ] Do not put passwords or keys in these files
 
 ## 3. Treehouse

@@ -13,9 +13,13 @@ stop() { echo "STOP: $*"; echo "$(date '+%F %T') $*" > "$STOPPED"; }
 in_branch() { g merge-base --is-ancestor "$1" "$REMOTE/$BRANCH"; }
 
 if [ "${1:-}" = --start ]; then
+  touch "$M/loop.log"; before=$(wc -l < "$M/loop.log")
   python3 -c 'import subprocess,sys
 subprocess.Popen([sys.argv[1],"--loop"],stdin=subprocess.DEVNULL,stdout=open(sys.argv[2],"a"),stderr=subprocess.STDOUT,start_new_session=True)' "$FACTORY/bin/merge-loop.sh" "$M/loop.log"
-  sleep 2; tail -1 "$M/loop.log"; exit
+  for _ in $(seq 60); do   # it says that it started, or why not
+    said=$(tail -n +$((before + 1)) "$M/loop.log" | grep -m1 -E "^loop started|is already running|^STOP"); [ -z "$said" ] || break; sleep 0.5
+  done
+  echo "${said:-no answer after 30 seconds, see $M/loop.log}"; [[ "$said" == "loop started"* ]]; exit
 fi
 
 # Take tickets that are already on the branch out of the queue. Also covers a batch that was cut off after its push.
@@ -84,7 +88,9 @@ lock merge-loop now || die "a merge loop is already running, process $(cat "$FAC
 echo $$ > "$FACTORY/locks/merge-loop.pid"; rm -f "$SKIPPED"
 if [ "${1:-}" = --loop ]; then
   echo "loop started $(date '+%F %T'), pid $$"; rm -f "$STOPPED"
+  cleaned=0
   while true; do
+    if [ $(($(date +%s) - cleaned)) -ge 3600 ]; then "$FACTORY/bin/cleanup.sh" 9>&- || echo "cleanup failed"; cleaned=$(date +%s); fi
     if [ -s "$QUEUE" ]; then one_batch quiet; [ $? -ne 1 ] || { echo "LOOP STOPPED $(date +%T)"; exit 1; }; fi
     sleep "${MERGE_WAIT:-60}" 9>&-
   done

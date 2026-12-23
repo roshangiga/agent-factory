@@ -1,10 +1,10 @@
 #!/bin/bash
 # Runs every script against a throwaway repo. Touches nothing outside its own temporary folder.
 #   run.sh            all groups, side by side
-#   run.sh <group>    setup, merge, gaps, loop, heavy or pool
+#   run.sh <group>    setup, merge, gaps, loop, heavy, pool or clean
 if [ $# -eq 0 ]; then
-  d=$(mktemp -d) || exit 1; rc=0; for x in setup merge gaps loop heavy pool; do bash "$0" $x > "$d/$x" 2>&1 & eval "p_$x=$!"; done
-  for x in setup merge gaps loop heavy pool; do eval "wait \$p_$x" || rc=1; echo "== $x"; cat "$d/$x"; done
+  d=$(mktemp -d) || exit 1; rc=0; for x in setup merge gaps loop heavy pool clean; do bash "$0" $x > "$d/$x" 2>&1 & eval "p_$x=$!"; done
+  for x in setup merge gaps loop heavy pool clean; do eval "wait \$p_$x" || rc=1; echo "== $x"; cat "$d/$x"; done
   rm -rf "$d"; [ $rc -eq 0 ] && echo "ALL PASSED"; exit $rc
 fi
 G=$1
@@ -100,15 +100,16 @@ fi
 if [ $G = loop ]; then
 s7=$(branch SHOP-7 "echo y > j")
 MERGE_WAIT=1 "$B/merge-loop.sh" --loop > "$T/loop" 2>&1 & L=$!
-sleep 1; no "a second loop cannot start" "$B/merge-loop.sh 2>/dev/null"
+for i in $(seq 60); do grep -q "loop started" "$T/loop" && break; sleep 0.5; done; no "a second loop cannot start" "$B/merge-loop.sh 2>/dev/null"
 pass SHOP-7 "$s7"
-for i in $(seq 40); do merged SHOP-7 >/dev/null && break; sleep 0.5; done
+for i in $(seq 240); do merged SHOP-7 >/dev/null && break; sleep 0.5; done
 ok "the loop picks up a new ticket by itself" "merged SHOP-7"
 s8=$(branch SHOP-8 "echo w > k"); ok "QA can queue while the loop runs" "pass SHOP-8 $s8"
-for i in $(seq 40); do merged SHOP-8 >/dev/null && break; sleep 0.5; done
+for i in $(seq 240); do merged SHOP-8 >/dev/null && break; sleep 0.5; done
 ok "and that one merges too" "merged SHOP-8"; sleep 1
 kill "$L"; wait "$L" 2>/dev/null; L=""; (MERGE_WAIT=1 "$B/merge-loop.sh" --start > "$T/start")
 L=$(cat "$T/fac/locks/merge-loop.pid"); ok "--start leaves a loop running on its own" "grep -c 'loop started' $T/start && kill -0 $L && [ \$(ps -o pgid= -p $L) -ne \$(ps -o pgid= -p $$) ]"
+no "--start says so when one is running already" "MERGE_WAIT=1 $B/merge-loop.sh --start > $T/again"; ok "and why" "grep -c 'already running' $T/again"
 fi
 if [ $G = heavy ]; then
 set_env HEAVY_SLOTS 1
@@ -132,6 +133,26 @@ if command -v treehouse >/dev/null; then
   no "someone else cannot give it back" "$B/pool.sh give W1 '$q' >/dev/null 2>&1"
   ok "its holder can" "$B/pool.sh give QA1 '$q' >/dev/null 2>&1"
 else echo "skip treehouse is not installed"; fi
+fi
+
+if [ $G = clean ]; then
+has() { git ls-remote origin "refs/heads/$1" | grep -q . || git show-ref -q --verify "refs/heads/$1"; }
+s1=$(branch SHOP-1 "echo 1 > b1"); s2=$(branch SHOP-2 "echo 2 > b2"); git branch -q SHOP-3 origin/develop; git push -q origin SHOP-3; git branch -q other "$s1"; git switch -q --detach
+pass SHOP-1 "$s1"; "$B/merge-loop.sh" >/dev/null
+mkdir "$T/fac/merges/old" "$T/fac/merges/new"; touch -t 202001010000 "$T/fac/merges/old"
+ok "--dry-run removes nothing" "$B/cleanup.sh --dry-run | grep -c SHOP-1 && has SHOP-1 && [ -d $T/fac/merges/old ]"
+set_env CLEAN_CMD "'touch $T/own'"; "$B/cleanup.sh" > "$T/cl" 2>&1
+no "a merged branch is removed" "has SHOP-1"
+ok "unmerged, new and other branches stay" "has SHOP-2 && has SHOP-3 && has other"
+ok "old merge logs go, recent ones stay" "[ ! -d $T/fac/merges/old ] && [ -d $T/fac/merges/new ]"
+ok "CLEAN_CMD runs" "[ -f $T/own ]"
+if command -v treehouse >/dev/null; then
+  export TREEHOUSE_ROOT="$T/pool"; echo "out/" >> .git/info/exclude
+  p=$("$B/pool.sh" take W1 "$s2" 2>/dev/null); q=$("$B/pool.sh" take W2 "$s2" 2>/dev/null); mkdir "$p/out" "$q/out"; "$B/pool.sh" give W1 "$p" >/dev/null 2>&1; mkdir -p "$p/out"
+  set_env BUILD_DIRS out
+  CLEAN_AT=101 "$B/cleanup.sh" >/dev/null 2>&1; ok "with enough space, build output stays" "[ -d $p/out ]"
+  CLEAN_AT=0 "$B/cleanup.sh" >/dev/null 2>&1; ok "on a full disk it goes, only where nobody works" "[ -d $p ] && [ ! -d $p/out ] && [ -d $q/out ]"
+fi
 fi
 
 echo "$((n-bad)) of $n passed"; [ "$bad" -eq 0 ]
