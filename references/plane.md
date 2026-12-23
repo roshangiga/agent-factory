@@ -32,7 +32,7 @@ Agents tell the tracker what happened, and the tracker updates the ticket. If th
 | What happened | State in Plane | Comment |
 | --- | --- | --- |
 | A worker started | In progress | Started by <who> |
-| Ready for QA | In review | What it does, and what was not tested |
+| Ready for QA | In review | What it does, and what was tested |
 | QA found problems | In progress | What is wrong |
 | QA passed it | In review | What was tested. Add screenshots if a screen changed |
 | Merged | Done | Merged, <short commit id> |

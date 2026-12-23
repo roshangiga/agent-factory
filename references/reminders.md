@@ -36,6 +36,7 @@ FACTORY REMINDER. Read <FACTORY>/RULES.md. Then check:
 [ ] every agent is running, and nobody is without work
 [ ] every worker has the ticket that makes most sense now
 [ ] nobody is waiting for me
+[ ] no ticket says something is missing or could not be tested. If one does, have it installed or built now
 [ ] no ticket has waited more than 30 minutes for QA. If one has, find out why and fix that
 Then tell the owner in at most three lines: what was merged, what is blocked, what you did. If nothing changed, say so in one line.
 ```

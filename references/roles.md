@@ -35,7 +35,7 @@ Agents message each other directly. Run the commands from the factory folder. In
 - [ ] If you need the next number of something shared, such as a migration, ask the coordinator for it
 - [ ] If you fix a bug, add a test that fails without your fix, so the bug cannot come back unnoticed
 - [ ] When finished: merge the latest integration branch into yours, commit, and run `bin/check.sh <KEY>`
-- [ ] Push, then tell QA and the tracker it is ready: the ticket, the `<sha>`, what it does, and what you did and did not test
+- [ ] Push, then tell QA and the tracker it is ready: the ticket, the `<sha>`, what it does and what you tested. If a tool was missing, install it first (rule 10)
 - [ ] Give the checkout back: `bin/pool.sh give W1 <folder>`
 - [ ] Start the next ticket. Do not wait for QA
 
@@ -50,6 +50,7 @@ If QA returns your ticket: `bin/pool.sh take W1 <KEY>`, fix what QA listed, and 
 - [ ] Try to break what the ticket changed
 - [ ] **Regression testing:** find the features that use the changed code, and check that they still work as they did before the change
 - [ ] **Mutation testing:** break the new code on purpose, one small change at a time (each one is called a mutant), and run the tests. If they still pass, a test is missing. A few mutants in the most important lines are enough
+- [ ] If a check needs a tool that is missing, install it or build a stand-in, and run the check. Do not pass a ticket with a real check left undone because of a missing tool
 - [ ] It passes: `bin/queue.sh add <KEY> <sha>`. This is your approval, and the script merges it. Tell the worker and the tracker what you tested
 - [ ] It fails: send the worker one message with every problem and how to fix it, and tell the tracker
 - [ ] You find a problem after you queued it: `bin/queue.sh drop <KEY>`, then tell the worker

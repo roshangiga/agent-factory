@@ -18,7 +18,8 @@ Read this when a session starts, after the conversation is compacted, and at eve
 7. Get your copy of the code with `bin/pool.sh`. Run builds and tests with `bin/heavy.py` or `bin/check.sh`, so they do not overload the machine.
 8. Put everything in one message. Several small messages make the other agent stop and start again each time.
 9. Stop or delete only what you started yourself. Other agents use the same machine.
-10. Always say what you did not test.
+10. A missing tool, library, service or test file is not a blocker. Install it in the factory's own folder. If you cannot install it, such as an outside service, build a stand-in that behaves like it. Then run the test. Do not hand over work with "could not test, X is missing".
+11. If something is still not tested after that, say what, what you tried, and who will test it.
 
 ## Rules the owner added
 
