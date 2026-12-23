@@ -4,7 +4,7 @@ Start with `bin/heavy.py --status` (which builds are running and waiting) and `m
 
 | Problem | What to do |
 | --- | --- |
-| Builds wait although the machine is not busy | Raise `HEAVY_SLOTS`, or lower `HEAVY_MIN_FREE_GB` if too little memory is free |
+| Builds wait although the machine is not busy | `bin/heavy.py --status` shows why: the ceiling `HEAVY_SLOTS`, too little free memory for `HEAVY_MIN_FREE_GB`, or the load. Change that setting now; waiting builds use it at once |
 | Small tests wait behind long builds | Start them with `bin/heavy.py --short` |
 | Builds wait and the machine is busy | Use fewer agents |
 | Merging takes hours | `CHECK_CMD` tests too much. Let it test what changed since `BASE`, and everything that uses it |

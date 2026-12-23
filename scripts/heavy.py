@@ -4,7 +4,8 @@
   heavy.py --short -- <command ...>      for a job of a few minutes: it has its own place, so it does not wait behind
                                          long jobs. One at a time, and stopped after HEAVY_SHORT_MIN minutes
   heavy.py --status                      who is running, who is waiting, how long
-First come, first served. Settings come from factory.env and are read again while waiting."""
+First come, first served. The next job starts as soon as the machine has room: enough free memory and free processor
+time, measured before every start. Settings come from factory.env and are read again while waiting."""
 import fcntl, os, re, signal, subprocess, sys, time
 
 FACTORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,7 +17,7 @@ def setting(name, default):
     return float(m[1]) if m else default
 
 def total_gb(): return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
-def slots(): return max(1, int(setting("HEAVY_SLOTS", (os.cpu_count() or 4) // 4)))
+def slots(): return max(1, int(setting("HEAVY_SLOTS", os.cpu_count() or 4)))   # only a ceiling, room() decides
 def min_free(): return setting("HEAVY_MIN_FREE_GB", total_gb() / 10)
 
 def alive(pid):
@@ -41,6 +42,19 @@ def free_gb():
     except (OSError, TypeError, ValueError):
         return float("inf")   # cannot tell: do not block
 
+def running():
+    """Jobs that run now, as (process, start time, label)."""
+    who = [text(LOCKS + "/" + f).split("\t") for f in sorted(os.listdir(LOCKS)) if re.fullmatch(r"slot\w+\.who", f)]
+    return [(int(w[0]), float(w[1]), w[2]) for w in who if len(w) == 3 and alive(int(w[0]))]
+
+def room(easy):
+    """Is there room for one more? Merges and short jobs (easy) need only the memory."""
+    if free_gb() < min_free(): return False
+    now = running()
+    if easy or not now: return True
+    if time.time() - max(at for _, at, _ in now) < setting("HEAVY_GAP", 30): return False   # let the last one show what it uses
+    return os.getloadavg()[0] < (os.cpu_count() or 4) * 0.8
+
 def line(where):
     """Live waiters, front first. Names are <priority>.<time in ns>.<pid>."""
     out = []
@@ -59,12 +73,10 @@ def text(path):
 def minutes(t): return "%d min" % ((time.time() - t) / 60)
 
 def status():
-    for f in sorted(x for x in os.listdir(LOCKS) if re.fullmatch(r"slot\w+\.who", x)):
-        who = text(LOCKS + "/" + f).split("\t")
-        if len(who) == 3 and alive(int(who[0])): print("running %7s  %s" % (minutes(float(who[1])), who[2]))
+    for _, at, label in running(): print("running %7s  %s" % (minutes(at), label))
     for where, kind in ((SHORT, "short: "), (LINE, "")):
         for _, at, _, n in line(where): print("waiting %7s  %s%s" % (minutes(at / 1e9), kind, text(where + "/" + n)))
-    print("slots %d, free memory %.0f GB, needed to start %.0f GB" % (slots(), free_gb(), min_free()))
+    print("slots %d at most, free memory %.0f GB (needed to start %.0f), load %.0f of %d cores" % (slots(), free_gb(), min_free(), os.getloadavg()[0], os.cpu_count() or 4))
 
 def main():
     a = sys.argv[1:]
@@ -85,7 +97,7 @@ def main():
     for s in (signal.SIGTERM, signal.SIGINT): signal.signal(s, stop)
     try:
         while slot is None:
-            if line(where)[0][3] == me and free_gb() >= min_free():
+            if line(where)[0][3] == me and room(first or short):
                 for n in ["short"] if short else range(1, slots() + 1):
                     f = open("%s/slot%s.lock" % (LOCKS, n), "w")
                     try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); slot = (n, f); break

@@ -39,6 +39,7 @@ FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this:
    <FACTORY>/bin/queue.sh list          (tickets that wait to be merged)
    df -h <FACTORY>                      (how full the disk is)
    If the merge script has stopped, follow "When it prints STOP" in <SKILL>/references/merging.md. If the disk is nearly full, run bin/cleanup.sh.
+   Run <FACTORY>/bin/heavy.py --status. If builds wait although processors and memory are free, find out why and change it now.
 2. List all agents with your program's own tool. Give a ticket to every one that has no work. For one that does not start,
    follow "When an agent does not start" in <SKILL>/references/roles.md.
 3. Open the tickets that are In review in Plane. If one has waited more than 30 minutes, ask QA what holds it up, and solve that.

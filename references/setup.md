@@ -90,7 +90,7 @@ Decide yourself which agents this project needs, and how many. Look at:
 
 Tell the owner what you recommend and why, in a few lines. Change the team later when the work changes: add an agent when tickets wait for one, and stop one when it has nothing to do.
 
-- [ ] Set `HEAVY_SLOTS` and `HEAVY_MIN_FREE_GB` in `factory.env` to what you found. You can change them while builds are running
+- [ ] Leave the `HEAVY_` settings in `factory.env` empty at first. `bin/heavy.py` measures the machine before each build and starts as many as fit. Change them only when the machine shows that it is needed, for example because other services run on it
 - [ ] Send each agent its message from `BRIEFS.md`
 - [ ] Name each agent after its role with a number, so the others can find it: `W1`, `W2` for workers, `QA1` for QA, and so on. Never after a ticket
 - [ ] Each agent has scheduled its reminder (`reminders.md`)

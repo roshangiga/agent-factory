@@ -113,9 +113,10 @@ no "--start says so when one is running already" "MERGE_WAIT=1 $B/merge-loop.sh 
 fi
 if [ $G = heavy ]; then
 set_env HEAVY_SLOTS 1
-cd "$T"; touch o; "$B/heavy.py" -- sh -c "sleep 3; echo one >> $T/o" & sleep 0.7
+cd "$T"; touch o; "$B/heavy.py" -- sh -c "sleep 12; echo one >> $T/o" & sleep 2
 "$B/heavy.py" -- sh -c "echo two >> $T/o" & sleep 0.5
 "$B/heavy.py" --first -- sh -c "echo merge >> $T/o" & sleep 0.5
+for i in $(seq 40); do [ "$("$B/heavy.py" --status | grep -c "^waiting")" = 2 ] && break; sleep 0.2; done
 ok "status shows one running, two waiting" "[ \"\$($B/heavy.py --status | cut -d' ' -f1 | sort | uniq -c | tr -s ' ' | tr '\n' ';')\" = ' 1 running; 1 slots; 2 waiting;' ]"
 for i in $(seq 40); do [ "$(wc -l < "$T/o" 2>/dev/null || echo 0)" -ge 3 ] && break; sleep 0.5; done
 ok "one at a time, merge checks first" "[ \"\$(tr '\n' ' ' < $T/o)\" = 'one merge two ' ]"
@@ -125,6 +126,18 @@ ok "one at a time, merge checks first" "[ \"\$(tr '\n' ' ' < $T/o)\" = 'one merg
 "$B/heavy.py" --short -- sh -c 'exit 7'; ok "its exit code comes through too" "[ $? -eq 7 ]"
 set_env HEAVY_SHORT_MIN 0.03; "$B/heavy.py" --short -- sleep 60 2> "$T/late"; ok "it is stopped at its limit, and says so" "[ $? -eq 124 ] && grep -c 'without --short' $T/late"
 wait; ok "the long line went on as usual" "[ \"\$(tr '\n' ' ' < $T/p)\" = 'short long next ' ]"
+set_env HEAVY_SLOTS ""; set_env HEAVY_GAP 0
+python3 - "$B" <<'P'; ok "it starts one more only when there is room" "[ $? -eq 0 ]"
+import importlib.util, os, sys, time
+p = sys.argv[1] + "/heavy.py"; sys.argv = ["heavy.py", "--status"]
+s = importlib.util.spec_from_file_location("h", p); h = importlib.util.module_from_spec(s); s.loader.exec_module(h)
+h.running = lambda: [(1, time.time() - 99, "x")]; h.free_gb = lambda: 99; h.min_free = lambda: 5
+c = os.cpu_count(); os.getloadavg = lambda: (c * 0.5,) * 3; assert h.room(False)
+os.getloadavg = lambda: (c * 0.9,) * 3; assert not h.room(False) and h.room(True)
+os.getloadavg = lambda: (0,) * 3; h.free_gb = lambda: 1; assert not h.room(False) and not h.room(True)
+h.free_gb = lambda: 99; h.setting = lambda n, d: 30; h.running = lambda: [(1, time.time(), "x")]; assert not h.room(False)
+h.running = lambda: []; os.getloadavg = lambda: (c * 9,) * 3; assert h.room(False)
+P
 
 fi
 if [ $G = pool ]; then s1=$(branch SHOP-1 "echo v > v")
