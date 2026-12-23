@@ -44,8 +44,11 @@ You need a Plane API token from **Settings > API tokens**. The account it belong
 **Hosted server with sign-in** (nothing to store):
 
 ```bash
-claude mcp add --transport http plane https://<your plane>/mcp
+claude mcp add --transport http plane https://<your plane>/mcp   # Claude Code
+codex mcp add plane --url https://<your plane>/mcp               # Codex
 ```
+
+Another agent: add the same address in its MCP settings.
 
 **Local server**, from the folder that holds its `server.py`:
 
@@ -63,7 +66,7 @@ Register a small start script as the command. It reads the token from the keycha
 | `PLANE_MCP_MODE` | `write` for the tracker and coordinator, `read` for everyone else |
 | `PLANE_UPLOAD_DIRECTORY` | the factory's `proof/` folder. It turns on `upload_local_issue_attachment` |
 
-- [ ] `/mcp` shows it connected
+- [ ] The agent lists the server as connected (`/mcp` in most of them)
 - [ ] `list_projects` returns your project
 - [ ] `list_issue_statuses` shows every state in `plane.md`. A new project lacks some: create them with `call_plane_api`, or in Plane under the project's States
 - [ ] A test comment appears on a test ticket

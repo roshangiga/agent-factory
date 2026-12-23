@@ -23,7 +23,7 @@ The times are starting points. Make them longer if agents answer "nothing to do"
 | --- | --- | --- |
 | T3 Code | `schedule_task` with `bindToCurrentThread: true`, `sendMode: "auto"` | Reaches an agent in the middle of a long turn |
 | Claude Code | `CronCreate`, recurring | Lost when the session closes, and expires after 30 days |
-| Neither | The system's own scheduler sends the message | |
+| Codex, or any other | Its own scheduler, or the system's (cron, launchd) running a command that sends the text to that conversation | Test that one arrives before relying on it |
 
 - [ ] Replace `<FACTORY>` and `<SKILL>` with the real paths
 - [ ] Give the coordinator the next run time
