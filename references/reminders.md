@@ -34,7 +34,10 @@ Every line says what to run or look at, and what to do with the result.
 
 ```
 FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this:
-1. Run: tail -20 <FACTORY>/merges/loop.log; <FACTORY>/bin/queue.sh list; df -h <FACTORY>
+1. Run these three:
+   tail -20 <FACTORY>/merges/loop.log   (what the merge script did last: merged, skipped, or stopped and why)
+   <FACTORY>/bin/queue.sh list          (tickets that wait to be merged)
+   df -h <FACTORY>                      (how full the disk is)
    If the merge script has stopped, follow "When it prints STOP" in <SKILL>/references/merging.md. If the disk is nearly full, run bin/cleanup.sh.
 2. List all agents with your program's own tool. Give a ticket to every one that has no work. For one that does not start,
    follow "When an agent does not start" in <SKILL>/references/roles.md.
