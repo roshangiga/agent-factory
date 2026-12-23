@@ -2,4 +2,4 @@
 
 The server that lets agents read and change Plane tickets. `references/setup.md` says how to install it.
 
-Copied from `integrations/plane-mcp` in the myt-plane repo, commit `0f4b1b69b` (6 December 2026), without its tests, its remote mode and its desktop build. To update it, copy the same files again. Check that repo's licence (its base, Plane, is AGPL-3.0) before making this one public.
+It comes from a fork of [Plane](https://github.com/makeplane/plane), without its tests, its remote mode and its desktop build. Like Plane, it is licensed under the AGPL-3.0, see `LICENSE.txt`.
