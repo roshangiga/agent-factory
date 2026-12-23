@@ -28,38 +28,41 @@ Each agent schedules its own reminder when it starts. The reminder arrives in th
 
 ## The texts
 
+Every line says what to run or look at, and what to do with the result.
+
 ### A. Coordinator, every hour
 
 ```
-FACTORY REMINDER. Read <FACTORY>/RULES.md. Then check:
-[ ] the merge script is running and has not stopped (see the end of <FACTORY>/merges/loop.log), and the disk is not full
-[ ] every agent is running, and nobody is without work
-[ ] every worker has the ticket that makes most sense now
-[ ] nobody is waiting for me
-[ ] no ticket says something is missing or could not be tested. If one does, have it installed or built now
-[ ] no ticket has waited more than 30 minutes for QA. If one has, find out why and fix that
-Then tell the owner in at most three lines: what was merged, what is blocked, what you did. If nothing changed, say so in one line.
-If tickets are in Needs a person, add one line for each: what the owner has to do, and since when it waits. Do not stop work for it.
+FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this:
+1. Run: tail -20 <FACTORY>/merges/loop.log; <FACTORY>/bin/queue.sh list; df -h <FACTORY>
+   If the merge script has stopped, follow "When it prints STOP" in <SKILL>/references/merging.md. If the disk is nearly full, run bin/cleanup.sh.
+2. List all agents with your program's own tool. Give a ticket to every one that has no work. For one that does not start,
+   follow "When an agent does not start" in <SKILL>/references/roles.md.
+3. Open the tickets that are In review in Plane. If one has waited more than 30 minutes, ask QA what holds it up, and solve that.
+4. Read the messages agents sent you since the last reminder. Answer every open question. If one says that something is
+   missing or could not be tested, have it installed or built now.
+5. Tell the owner in at most three lines what was merged, what is blocked and what you did. If nothing changed, one line.
+   Add one line for each ticket in Needs a person: what the owner has to do, and since when it waits. Do not stop work for it.
 ```
 
 ### B. Worker, every 2 hours
 
 ```
-FACTORY REMINDER. Read <FACTORY>/RULES.md, check this list, and continue your work. No reply needed.
-[ ] each of my tickets has its own checkout, and I gave back the ones I no longer use
-[ ] small fixes from QA went to a subagent
-[ ] I run bin/check.sh before I say a ticket is ready, and I tell QA directly
-If you have no ticket, ask the coordinator for one.
+FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this and continue your work. No reply needed.
+1. Run <FACTORY>/bin/pool.sh status. Give back every checkout that has your name and that you no longer work in.
+2. Look through the messages from QA. If a small fix is still open, start a subagent for it now.
+3. Look at the tickets you finished. If bin/check.sh has not passed on one, run it. If QA does not have it yet, send it.
+4. If you have no ticket, or all of them are with QA, ask the coordinator for the next one.
 ```
 
 ### C. QA, every 2 hours
 
 ```
-FACTORY REMINDER. Read <FACTORY>/RULES.md, check this list, and continue your work. No reply needed.
-[ ] I test only what the ticket changed, and I do not repeat the worker's tests
-[ ] no ticket has waited more than 30 minutes for me
-[ ] I send problems straight to the worker, all in one message
-[ ] every ticket I passed is in the queue, and the tracker knows
+FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this and continue your work. No reply needed.
+1. Look through the messages from workers. Test the ticket that has waited longest first.
+2. Look at the test you are running now. If it does not test something the ticket changed, stop it.
+3. Run <FACTORY>/bin/queue.sh list. If a ticket you passed is not merged and not in the list, add it.
+4. Look at the tickets you returned. If you found a problem that the worker does not know about yet, send it.
 ```
 
 ### D. Tracker, every 30 minutes
@@ -74,7 +77,7 @@ If there is nothing to change, stop here. No reply needed.
 
 ```
 FACTORY REMINDER, end of the day.
-[ ] tell the owner what was finished today, what is left, and what needs them
-[ ] every agent is still running and has its reminder
-[ ] if something went wrong today, add a rule to RULES.md. Remove rules nobody needs
+1. Tell the owner what was finished today, what is left, and what needs them.
+2. List the scheduled reminders. If an agent has none, ask it to schedule its own.
+3. If something went wrong today, add a rule to RULES.md that would have prevented it. Remove rules nobody needs.
 ```
