@@ -17,4 +17,4 @@ _Updated: date_
 
 - [ ] `{{FACTORY}}/bin/merge-loop.sh --start`
 - [ ] `{{FACTORY}}/bin/health.py`
-- [ ] The rest of "Back after a compaction" in `{{SKILL}}/references/roles.md`
+- [ ] The rest of "After a compaction" in `{{SKILL}}/references/roles.md`

@@ -1,10 +1,10 @@
 #!/bin/bash
 # Runs every script against a throwaway repo. Touches nothing outside its own temporary folder.
 #   run.sh            all groups, side by side
-#   run.sh <group>    setup, merge, gaps, loop, heavy or pool
+#   run.sh <group>    setup, plane, merge, gaps, loop, heavy or pool
 if [ $# -eq 0 ]; then
-  d=$(mktemp -d) || exit 1; rc=0; for x in setup merge gaps loop heavy pool; do bash "$0" $x > "$d/$x" 2>&1 & eval "p_$x=$!"; done
-  for x in setup merge gaps loop heavy pool; do eval "wait \$p_$x" || rc=1; echo "== $x"; cat "$d/$x"; done
+  d=$(mktemp -d) || exit 1; rc=0; for x in setup plane merge gaps loop heavy pool; do bash "$0" $x > "$d/$x" 2>&1 & eval "p_$x=$!"; done
+  for x in setup plane merge gaps loop heavy pool; do eval "wait \$p_$x" || rc=1; echo "== $x"; cat "$d/$x"; done
   rm -rf "$d"; [ $rc -eq 0 ] && echo "ALL PASSED"; exit $rc
 fi
 G=$1
@@ -42,6 +42,56 @@ ok "running init again keeps edits" "tail -1 $T/fac/RULES.md | grep -c keep"
 for i in 1 2 3 4 5 6 7 8 9; do "$B/claim.sh" migration SHOP-$i > "$T/c$i" & done; wait
 ok "nine claims at once give nine numbers" "[ \"\$(sort -n $T/c? | tr '\n' ' ')\" = '42 43 44 45 46 47 48 49 50 ' ]"
 
+fi
+if [ $G = plane ]; then
+cat > "$T/fake.py" <<'P'
+# A stand-in for Plane: just enough of its API, with its real rules about missing and repeated tickets.
+import http.server, json, sys, urllib.parse as u
+D = {"states": [{"id": "s1", "name": "Backlog"}, {"id": "s2", "name": "Todo"}, {"id": "s3", "name": "In Progress"}, {"id": "s4", "name": "Done"}, {"id": "s5", "name": "Cancelled"}], "cycles": [], "items": [], "in": [], "rel": [], "slow": 1}
+class H(http.server.BaseHTTPRequestHandler):
+    def say(s, c, b): b = json.dumps(b).encode(); s.send_response(c); s.end_headers(); s.wfile.write(b)
+    def log_message(s, *a): pass
+    def go(s):
+        p = u.urlsplit(s.path); q = dict(u.parse_qsl(p.query)); n = int(s.headers.get("Content-Length") or 0); b = json.loads(s.rfile.read(n)) if n else {}
+        path = p.path.replace("/api/v1/workspaces/shop/", ""); get = s.command == "GET"
+        if path == "/dump": return s.say(200, D)
+        if s.headers.get("X-API-Key") != "plane_api_0123456789abcdef": return s.say(401, "who?")
+        if path.endswith("users/me/"): return s.say(200, {"display_name": "Tess"})
+        if path == "projects/": return s.say(200, {"results": [{"id": "p1", "identifier": "SHOP", "name": "Shop", "cycle_view": True}], "next_page_results": False})
+        k = path.replace("projects/p1/", "")
+        if k in ("states/", "cycles/"):
+            l = D[k[:-1]]
+            if get: return s.say(200, {"results": l, "next_page_results": False})
+            if k == "cycles/" and not b.get("project_id"): return s.say(400, "Project ID is required")
+            b["id"] = k[0] + str(len(l) + 1); l.append(b); return s.say(201, b)
+        if k == "work-items/":
+            hit = [i for i in D["items"] if i.get("external_id") == (q if get else b).get("external_id")]
+            if get: return s.say(200, hit[0]) if hit else s.say(404, "none")
+            if hit: return s.say(409, "exists")
+            b.update(id="i%d" % (len(D["items"]) + 1), sequence_id=len(D["items"]) + 1); D["items"].append(b); return s.say(201, b)
+        if k.endswith("cycle-issues/"): D["in"].append([k.split("/")[1], b["issues"]]); return s.say(200, [])
+        if k.endswith("relations/"): D["rel"].append([k.split("/")[1], b]); return s.say(201, [])
+        s.say(404, path)
+    do_GET = do_POST = do_PATCH = go
+h = http.server.HTTPServer(("127.0.0.1", 0), H); print(h.server_port, flush=True); h.serve_forever()
+P
+python3 "$T/fake.py" > "$T/port" & L=$!; for i in $(seq 20); do [ -s "$T/port" ] && break; sleep 0.2; done; U="http://127.0.0.1:$(cat "$T/port")"
+export AGENT_FACTORY_HOME="$T/afh" PLANE_API_KEY=plane_api_0123456789abcdef; mkdir "$T/afh"; X="python3 $B/plane.py"; dump() { python3 -c 'import json,sys,urllib.request as r; D=json.load(r.urlopen(sys.argv[1]+"/dump")); sys.exit(not eval(sys.argv[2]))' "$U" "$1"; }
+ok "without setup it says what to run" "$X check 2>&1 | grep -c 'plane.py setup --url'"
+no "a token is never sent over plain http" "$X setup --url http://plane.example.com --workspace shop 2>/dev/null"
+echo "{\"url\": \"$U\", \"workspace\": \"shop\"}" > "$T/afh/plane.json"
+ok "check lists the projects" "$X check | grep -c 'SHOP *Shop'"
+ok "states: adds what is missing, keeps what is there" "$X states SHOP && dump '[s[\"name\"] for s in D[\"states\"]][5:] == [\"Ready\",\"In review\",\"Needs a person\"]'"
+ok "states again: adds nothing" "$X states SHOP && dump 'len(D[\"states\"]) == 8'"
+E1="$T/fac/plan.example.json"
+ok "a plan is only shown at first" "$X plan SHOP $E1 | grep -c 'Nothing filed yet' && dump 'not D[\"items\"] and not D[\"cycles\"]'"
+ok "--go files sprints and tickets, each in its sprint" "$X plan SHOP $E1 --go && dump 'len(D[\"cycles\"]) == 2 and D[\"in\"] == [[\"c1\",[\"i1\"]],[\"c1\",[\"i2\"]],[\"c2\",[\"i3\"]]]'"
+ok "links and sections are there" "dump 'D[\"rel\"][0] == [\"i2\",{\"relation_type\":\"blocked_by\",\"issues\":[\"i1\"]}] and \"SHOP-2\" in D[\"items\"][2][\"description_html\"] and \"Open questions\" in D[\"items\"][2][\"description_html\"]'"
+ok "again: nothing twice" "$X plan SHOP $E1 --go | grep -c '^kept' | grep -x 3 && dump 'len(D[\"items\"]) == 3 and len(D[\"cycles\"]) == 2 and len(D[\"in\"]) == 3'"
+echo '{"sprints":[{"name":"a","tickets":[{"id":"x","title":"X","needs":["y"]},{"id":"y","title":"Y","needs":["x"]}]}]}' > "$T/loop.json"
+ok "tickets that wait for each other are refused" "$X plan SHOP $T/loop.json 2>&1 | grep -c 'wait for each other: x > y > x'"
+echo '{"sprints":[{"name":"a","tickets":[{"id":"x","title":"Small <fix>"}]}]}' > "$T/small.json"
+ok "a bare ticket is fine, with a remark" "$X plan SHOP $T/small.json | grep -c 'look at  x: no \"done when\"'"
 fi
 if [ $G = merge ]; then
 # report and queue

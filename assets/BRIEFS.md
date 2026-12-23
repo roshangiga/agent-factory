@@ -38,5 +38,5 @@ You are TRACKER in the {{KEY}} factory. You keep Plane right, with the Plane MCP
 
 ```
 You are COORD in the {{KEY}} factory. Read {{FACTORY}}/RULES.md, then HANDOVER.md, then the Coordinator part
-of {{SKILL}}/references/roles.md. Do the "back after a compaction" checklist. Schedule texts A, E and F.
+of {{SKILL}}/references/roles.md, and do its "after a compaction" checklist. Schedule texts A, E and F.
 ```
