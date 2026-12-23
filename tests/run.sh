@@ -120,6 +120,11 @@ ok "status shows one running, two waiting" "[ \"\$($B/heavy.py --status | cut -d
 for i in $(seq 40); do [ "$(wc -l < "$T/o" 2>/dev/null || echo 0)" -ge 3 ] && break; sleep 0.5; done
 ok "one at a time, merge checks first" "[ \"\$(tr '\n' ' ' < $T/o)\" = 'one merge two ' ]"
 "$B/heavy.py" -- sh -c 'exit 7'; ok "the exit code comes through" "[ $? -eq 7 ]"
+"$B/heavy.py" -- sh -c "sleep 8; echo long >> $T/p" & W=$!; sleep 1; "$B/heavy.py" -- sh -c "echo next >> $T/p" & sleep 0.5
+"$B/heavy.py" --short -- sh -c "echo short >> $T/p"; ok "a short job does not wait behind a long one" "[ \"\$(cat $T/p)\" = short ]"
+"$B/heavy.py" --short -- sh -c 'exit 7'; ok "its exit code comes through too" "[ $? -eq 7 ]"
+set_env HEAVY_SHORT_MIN 0.03; "$B/heavy.py" --short -- sleep 60 2> "$T/late"; ok "it is stopped at its limit, and says so" "[ $? -eq 124 ] && grep -c 'without --short' $T/late"
+wait; ok "the long line went on as usual" "[ \"\$(tr '\n' ' ' < $T/p)\" = 'short long next ' ]"
 
 fi
 if [ $G = pool ]; then s1=$(branch SHOP-1 "echo v > v")

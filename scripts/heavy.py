@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Run a heavy step (build, type check, tests) when there is room.
   heavy.py [--first] -- <command ...>    --first goes ahead of the line (merge checks)
+  heavy.py --short -- <command ...>      for a job of a few minutes: it has its own place, so it does not wait behind
+                                         long jobs. One at a time, and stopped after HEAVY_SHORT_MIN minutes
   heavy.py --status                      who is running, who is waiting, how long
 First come, first served. Settings come from factory.env and are read again while waiting."""
 import fcntl, os, re, signal, subprocess, sys, time
 
 FACTORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LOCKS, LINE = FACTORY + "/locks", FACTORY + "/locks/line"
-os.makedirs(LINE, exist_ok=True)
+LOCKS, LINE, SHORT = FACTORY + "/locks", FACTORY + "/locks/line", FACTORY + "/locks/line-short"
+for d in (LINE, SHORT): os.makedirs(d, exist_ok=True)
 
 def setting(name, default):
     m = re.search(r'^\s*%s=["\']?([\d.]+)' % name, open(FACTORY + "/factory.env").read(), re.M)
@@ -39,14 +41,14 @@ def free_gb():
     except (OSError, TypeError, ValueError):
         return float("inf")   # cannot tell: do not block
 
-def line():
+def line(where):
     """Live waiters, front first. Names are <priority>.<time in ns>.<pid>."""
     out = []
-    for n in os.listdir(LINE):
+    for n in os.listdir(where):
         prio, at, pid = n.split(".")
         if alive(int(pid)): out.append((int(prio), int(at), int(pid), n))
         else:
-            try: os.remove(LINE + "/" + n)
+            try: os.remove(where + "/" + n)
             except FileNotFoundError: pass
     return sorted(out)
 
@@ -57,22 +59,25 @@ def text(path):
 def minutes(t): return "%d min" % ((time.time() - t) / 60)
 
 def status():
-    for f in sorted(x for x in os.listdir(LOCKS) if re.fullmatch(r"slot\d+\.who", x)):
+    for f in sorted(x for x in os.listdir(LOCKS) if re.fullmatch(r"slot\w+\.who", x)):
         who = text(LOCKS + "/" + f).split("\t")
         if len(who) == 3 and alive(int(who[0])): print("running %7s  %s" % (minutes(float(who[1])), who[2]))
-    for _, at, _, n in line(): print("waiting %7s  %s" % (minutes(at / 1e9), text(LINE + "/" + n)))
+    for where, kind in ((SHORT, "short: "), (LINE, "")):
+        for _, at, _, n in line(where): print("waiting %7s  %s%s" % (minutes(at / 1e9), kind, text(where + "/" + n)))
     print("slots %d, free memory %.0f GB, needed to start %.0f GB" % (slots(), free_gb(), min_free()))
 
 def main():
     a = sys.argv[1:]
     if a == ["--status"]: return status()
     first = a[:1] == ["--first"]
-    if first: a = a[1:]
+    short = a[:1] == ["--short"]
+    if first or short: a = a[1:]
     if a[:1] == ["--"]: a = a[1:]
     if not a: sys.exit(__doc__)
     label = "%s: %s" % (os.path.basename(os.getcwd()), " ".join(a)[:120])
     me = "%d.%d.%d" % (0 if first else 1, time.time_ns(), os.getpid())
-    open(LINE + "/" + me, "w").write(label)
+    where = SHORT if short else LINE
+    open(where + "/" + me, "w").write(label)
     child, slot = None, None
     def stop(sig, _):
         if child and child.poll() is None: os.killpg(child.pid, sig)
@@ -80,22 +85,28 @@ def main():
     for s in (signal.SIGTERM, signal.SIGINT): signal.signal(s, stop)
     try:
         while slot is None:
-            if line()[0][3] == me and free_gb() >= min_free():
-                for n in range(1, slots() + 1):
-                    f = open("%s/slot%d.lock" % (LOCKS, n), "w")
+            if line(where)[0][3] == me and free_gb() >= min_free():
+                for n in ["short"] if short else range(1, slots() + 1):
+                    f = open("%s/slot%s.lock" % (LOCKS, n), "w")
                     try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); slot = (n, f); break
                     except BlockingIOError: f.close()
             if slot is None: time.sleep(2)
-        os.remove(LINE + "/" + me)
-        who = "%s/slot%d.who" % (LOCKS, slot[0])
+        os.remove(where + "/" + me)
+        who = "%s/slot%s.who" % (LOCKS, slot[0])
         open(who, "w").write("%d\t%f\t%s" % (os.getpid(), time.time(), label))
         try:
             child = subprocess.Popen(["nice", "-n", "10"] + a, start_new_session=True)
-            rc = child.wait()
+            try: rc = child.wait(setting("HEAVY_SHORT_MIN", 20) * 60 if short else None)
+            except subprocess.TimeoutExpired:
+                print("stopped: longer than a short job may take. Run it without --short", file=sys.stderr)
+                os.killpg(child.pid, signal.SIGTERM)
+                try: child.wait(10)
+                except subprocess.TimeoutExpired: os.killpg(child.pid, signal.SIGKILL); child.wait()
+                rc = 124
         finally: open(who, "w").close()
         sys.exit(rc if rc >= 0 else 128 - rc)
     finally:
-        try: os.remove(LINE + "/" + me)
+        try: os.remove(where + "/" + me)
         except FileNotFoundError: pass
 
 main()

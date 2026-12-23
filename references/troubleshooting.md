@@ -5,6 +5,7 @@ Start with `bin/heavy.py --status` (which builds are running and waiting) and `m
 | Problem | What to do |
 | --- | --- |
 | Builds wait although the machine is not busy | Raise `HEAVY_SLOTS`, or lower `HEAVY_MIN_FREE_GB` if too little memory is free |
+| Small tests wait behind long builds | Start them with `bin/heavy.py --short` |
 | Builds wait and the machine is busy | Use fewer agents |
 | Merging takes hours | `CHECK_CMD` tests too much. Let it test what changed since `BASE`, and everything that uses it |
 | QA returns the same ticket again and again | QA should check only the problems it reported. New small ones go through the fast lane |
