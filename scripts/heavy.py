@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Run a heavy step (build, type check, tests) when there is room.
+  heavy.py [--first] -- <command ...>    --first goes ahead of the line (merge checks)
+  heavy.py --status                      who is running, who is waiting, how long
+First come, first served. Settings come from factory.env and are read again while waiting."""
+import fcntl, os, re, signal, subprocess, sys, time
+
+FACTORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOCKS, LINE = FACTORY + "/locks", FACTORY + "/locks/line"
+os.makedirs(LINE, exist_ok=True)
+
+def setting(name, default):
+    m = re.search(r'^\s*%s=["\']?([\d.]+)' % name, open(FACTORY + "/factory.env").read(), re.M)
+    return float(m[1]) if m else default
+
+def alive(pid):
+    try: os.kill(pid, 0); return True
+    except ProcessLookupError: return False
+    except PermissionError: return True
+
+def free_gb():
+    """Free memory of the machine, or of this account's own limit when that is tighter."""
+    try:
+        if sys.platform == "darwin":
+            out = subprocess.run(["vm_stat"], capture_output=True, text=True).stdout
+            page = int(re.search(r"page size of (\d+)", out)[1])
+            return sum(int(re.search(r"Pages %s:\s+(\d+)" % k, out)[1]) for k in ("free", "inactive", "speculative")) * page / 2**30
+        free = int(re.search(r"MemAvailable:\s+(\d+)", open("/proc/meminfo").read())[1]) / 2**20
+        cg = "/sys/fs/cgroup/user.slice/user-%d.slice/" % os.getuid()
+        if os.path.exists(cg + "memory.high"):
+            high = open(cg + "memory.high").read().strip()
+            anon = int(re.search(r"^anon (\d+)", open(cg + "memory.stat").read(), re.M)[1])
+            if high != "max": free = min(free, (int(high) - anon) / 2**30)
+        return free
+    except (OSError, TypeError, ValueError):
+        return float("inf")   # cannot tell: do not block
+
+def line():
+    """Live waiters, front first. Names are <priority>.<time in ns>.<pid>."""
+    out = []
+    for n in os.listdir(LINE):
+        prio, at, pid = n.split(".")
+        if alive(int(pid)): out.append((int(prio), int(at), int(pid), n))
+        else:
+            try: os.remove(LINE + "/" + n)
+            except FileNotFoundError: pass
+    return sorted(out)
+
+def text(path):
+    try: return open(path).read().strip()
+    except OSError: return ""
+
+def minutes(t): return "%d min" % ((time.time() - t) / 60)
+
+def status():
+    for f in sorted(x for x in os.listdir(LOCKS) if re.fullmatch(r"slot\d+\.who", x)):
+        who = text(LOCKS + "/" + f).split("\t")
+        if len(who) == 3 and alive(int(who[0])): print("running %7s  %s" % (minutes(float(who[1])), who[2]))
+    for _, at, _, n in line(): print("waiting %7s  %s" % (minutes(at / 1e9), text(LINE + "/" + n)))
+    print("slots %d, free memory %.0f GB, needed to start %.0f GB" % (setting("HEAVY_SLOTS", 3), free_gb(), setting("HEAVY_MIN_FREE_GB", 8)))
+
+def main():
+    a = sys.argv[1:]
+    if a == ["--status"]: return status()
+    first = a[:1] == ["--first"]
+    if first: a = a[1:]
+    if a[:1] == ["--"]: a = a[1:]
+    if not a: sys.exit(__doc__)
+    label = "%s: %s" % (os.path.basename(os.getcwd()), " ".join(a)[:120])
+    me = "%d.%d.%d" % (0 if first else 1, time.time_ns(), os.getpid())
+    open(LINE + "/" + me, "w").write(label)
+    child, slot = None, None
+    def stop(sig, _):
+        if child and child.poll() is None: os.killpg(child.pid, sig)
+        else: sys.exit(128 + sig)
+    for s in (signal.SIGTERM, signal.SIGINT): signal.signal(s, stop)
+    try:
+        while slot is None:
+            if line()[0][3] == me and free_gb() >= setting("HEAVY_MIN_FREE_GB", 8):
+                for n in range(1, int(setting("HEAVY_SLOTS", 3)) + 1):
+                    f = open("%s/slot%d.lock" % (LOCKS, n), "w")
+                    try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); slot = (n, f); break
+                    except BlockingIOError: f.close()
+            if slot is None: time.sleep(2)
+        os.remove(LINE + "/" + me)
+        who = "%s/slot%d.who" % (LOCKS, slot[0])
+        open(who, "w").write("%d\t%f\t%s" % (os.getpid(), time.time(), label))
+        try:
+            child = subprocess.Popen(["nice", "-n", "10"] + a, start_new_session=True)
+            rc = child.wait()
+        finally: open(who, "w").close()
+        sys.exit(rc if rc >= 0 else 128 - rc)
+    finally:
+        try: os.remove(LINE + "/" + me)
+        except FileNotFoundError: pass
+
+main()
