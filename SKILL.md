@@ -43,7 +43,7 @@ Plane Done <- merge loop: scan, compile, test, push <- queued on PASS
 4. Small fixes take the fast lane: a subagent fixes, QA looks once, it moves on. No new ticket.
 5. Company boundaries, permissions, secrets, money, migrations and new routes are never small.
 6. Decide, do not ask: existing system or spec, then mock-up, then good open-source code, then a safe default.
-7. Sprints close in order, lowest first.
+7. Take the most logical ticket next, not the lowest number: see "Choose the next ticket" in `roles.md`.
 8. One message per round, with everything in it.
 9. Stop and delete only what you started, by id.
 10. Say what was not checked.

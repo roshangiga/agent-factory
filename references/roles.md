@@ -4,9 +4,17 @@
 
 ## Coordinator
 
+**Choose the next ticket.** The first of these that applies:
+
+1. It unblocks other tickets, or a person who is waiting
+2. It finishes something almost done, so a whole feature can be used
+3. It is risky or unknown, so a surprise comes early
+4. It suits the free worker: they know that code, and nobody else is in those files
+
+Two that are equal: the earlier sprint. Say why in one line on the ticket.
+
 **Give out a ticket** (one message):
 
-- [ ] Lowest open sprint
 - [ ] Key, branch to cut from, what "done" means
 - [ ] Files another worker is touching, and who goes first
 - [ ] Who checks it: QA for screens, or QA for server, data and security
@@ -95,7 +103,7 @@ A returned head is checked on the returned points only. If builds are queued too
 
 - [ ] Copy new events to Plane (`plane.md`)
 - [ ] Close parents whose children are all finished, or say which child is missing
-- [ ] List open tickets by sprint, lowest first
+- [ ] List open tickets, and what each one blocks or waits for
 - [ ] When asked: compare the code with the judge and report gaps. Never round up
 
 ## Fast lane

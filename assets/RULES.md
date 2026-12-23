@@ -15,7 +15,7 @@ Read this at the start of a session, after every compaction, and at every remind
 4. Small fixes take the fast lane: a subagent fixes, QA looks once, it moves on. No new ticket.
 5. Company boundaries, permissions, secrets, money, migrations and new routes are never small.
 6. Decide in this order: the judge, the mock-up, good open-source code, a safe default. Write it on the ticket.
-7. Lowest open sprint first.
+7. The most logical ticket next, not the lowest number ("Choose the next ticket" in `roles.md`).
 8. Every checkout comes from `bin/pool.sh`. Every build and test goes through `bin/heavy.py`.
 9. One message per round, everything in it. No progress notes, no thanks.
 10. Stop and delete only what you started, by id.

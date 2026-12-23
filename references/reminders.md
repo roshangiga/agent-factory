@@ -42,7 +42,7 @@ FACTORY REMINDER, coordinator. Read <FACTORY>/RULES.md first. Then run <FACTORY>
 [ ] every PASS is queued
 [ ] no verdict older than 30 minutes; if there is one, remove the cause, do not widen the check
 [ ] no agent stuck, or idle while work waits
-[ ] the lowest open sprint is the one being worked on
+[ ] every worker is on the most logical ticket, not just the next number
 [ ] I am not relaying between workers and QA, and no small fix is waiting on me
 Fix what you find. Never ask the owner what the rules let you decide. Message only agents that have something to act on.
 Reply to the owner in three lines at most: merged, blocked, what you did. Nothing changed: one line.

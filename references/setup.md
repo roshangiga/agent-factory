@@ -71,7 +71,7 @@ Register a small start script as the command. It reads the token from the keycha
 ## 5. Tickets
 
 - [ ] Each is written from `TICKET.md`, with a "Done when" a test can prove
-- [ ] Each sits in a sprint (a Plane cycle), in the order to build
+- [ ] Each sits in a sprint (a Plane cycle), and says which tickets it waits for
 - [ ] The first one is small
 
 ## 6. Agents

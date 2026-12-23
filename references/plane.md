@@ -54,4 +54,4 @@ Names can differ in another Plane MCP. Check its tool list once, during setup.
 - [ ] Large, separate work, from `TICKET.md`
 - [ ] A fault in a ticket's own work is a comment on it, not a new ticket
 - [ ] A child sits in its parent's sprint
-- [ ] A later sprint starts only when the earlier ones have nothing an agent can take
+- [ ] What a ticket waits for is written on it, so the most logical one can be picked next
