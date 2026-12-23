@@ -13,6 +13,10 @@ def setting(name, default):
     m = re.search(r'^\s*%s=["\']?([\d.]+)' % name, open(FACTORY + "/factory.env").read(), re.M)
     return float(m[1]) if m else default
 
+def total_gb(): return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
+def slots(): return max(1, int(setting("HEAVY_SLOTS", (os.cpu_count() or 4) // 4)))
+def min_free(): return setting("HEAVY_MIN_FREE_GB", total_gb() / 10)
+
 def alive(pid):
     try: os.kill(pid, 0); return True
     except ProcessLookupError: return False
@@ -57,7 +61,7 @@ def status():
         who = text(LOCKS + "/" + f).split("\t")
         if len(who) == 3 and alive(int(who[0])): print("running %7s  %s" % (minutes(float(who[1])), who[2]))
     for _, at, _, n in line(): print("waiting %7s  %s" % (minutes(at / 1e9), text(LINE + "/" + n)))
-    print("slots %d, free memory %.0f GB, needed to start %.0f GB" % (setting("HEAVY_SLOTS", 3), free_gb(), setting("HEAVY_MIN_FREE_GB", 8)))
+    print("slots %d, free memory %.0f GB, needed to start %.0f GB" % (slots(), free_gb(), min_free()))
 
 def main():
     a = sys.argv[1:]
@@ -76,8 +80,8 @@ def main():
     for s in (signal.SIGTERM, signal.SIGINT): signal.signal(s, stop)
     try:
         while slot is None:
-            if line()[0][3] == me and free_gb() >= setting("HEAVY_MIN_FREE_GB", 8):
-                for n in range(1, int(setting("HEAVY_SLOTS", 3)) + 1):
+            if line()[0][3] == me and free_gb() >= min_free():
+                for n in range(1, slots() + 1):
                     f = open("%s/slot%d.lock" % (LOCKS, n), "w")
                     try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); slot = (n, f); break
                     except BlockingIOError: f.close()

@@ -2,8 +2,8 @@
 FACTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ -f "$FACTORY/factory.env" ] || { echo "no factory.env in $FACTORY" >&2; exit 2; }
 . "$FACTORY/factory.env"
-EVENTS="$FACTORY/events.tsv"; QUEUE="$FACTORY/merges/queue.txt"
-mkdir -p "$FACTORY/merges" "$FACTORY/locks" "$FACTORY/proof"; touch "$EVENTS" "$QUEUE"
+QUEUE="$FACTORY/merges/queue.txt"
+mkdir -p "$FACTORY/merges" "$FACTORY/locks" "$FACTORY/proof"; touch "$QUEUE"
 die() { echo "$*" >&2; exit 1; }
 g() { git -C "$REPO" "$@"; }
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
@@ -22,26 +22,25 @@ except BlockingIOError: sys.exit(1)' "$fd" ${2:+"$2"}
 }
 unlock() { if [ "$1" = merge-loop ]; then exec 9>&-; else exec 8>&-; fi; }
 
-# event <EVENT> <KEY> <sha or -> <note>
-event() {
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$2" "$1" "$3" \
-    "${FACTORY_ROLE:-?}" "$(printf '%s' "${4:-}" | LC_ALL=C tr '\000-\037\177' ' ')" >> "$EVENTS"
-}
-
-# verdict <KEY> <sha>: the last PASS or FAIL for that exact commit, or nothing
-verdict() { awk -F'\t' -v k="$1" -v s="$2" '$2==k && $4==s && ($3=="PASS"||$3=="FAIL") {v=$3} END {print v}' "$EVENTS"; }
-
 # live <KEY>: the commit its branch is at on the remote right now, or nothing
 live() { g ls-remote "$REMOTE" "refs/heads/$1" | cut -f1; }
 
-# underneath <KEY> <sha>: other tickets whose commits are inside this one and not yet merged, as "<KEY> <sha>".
-# For each ticket it is the last commit it reported that is really in there.
-underneath() {
-  local k s
-  awk -F'\t' -v me="$1" '$2!=me && ($3=="READY"||$3=="PASS"||$3=="FAIL") {print $2, $4}' "$EVENTS" | while read -r k s; do
-    [ "$s" != "$2" ] && g merge-base --is-ancestor "$s" "$2" 2>/dev/null &&
-      ! g merge-base --is-ancestor "$s" "$REMOTE/$BRANCH" && echo "$k $s"
-  done | awk '{last[$1]=$2} END {for (k in last) print k, last[k]}'
+# built_on <KEY> <sha> <file>: the first other ticket whose branch is inside this commit and not merged yet, unless it
+# is part of one of the approved heads in <file> ("<KEY> <sha>" lines). Nothing when all is well.
+# Tickets that share only a part of their unmerged work are named on stderr: only a person or agent can judge those.
+built_on() {
+  local ref k t mb qk qs ok
+  while read -r t ref; do
+    k=${ref#"$REMOTE/"}; [ "$k" != "$1" ] && is_key "$k" || continue
+    mb=$(g merge-base "$t" "$2") || continue
+    [ "$mb" != "$2" ] && ! g merge-base --is-ancestor "$mb" "$REMOTE/$BRANCH" || continue
+    [ "$mb" = "$t" ] || { echo "NOTE $1: it shares unmerged work with $k, which has changed since. Check that this is fine" >&2; continue; }
+    ok=""
+    while read -r qk qs; do
+      [ -n "$qk" ] && [ "$qk" != "$1" ] && g merge-base --is-ancestor "$t" "$qs" && { ok=1; break; }
+    done < "$3"
+    [ -n "$ok" ] || { echo "$k"; return 0; }
+  done < <(g for-each-ref --format='%(objectname) %(refname:short)' "refs/remotes/$REMOTE/")
 }
 
 # The checks a commit has really passed: content, the commit it was compared with, and the exact commands.

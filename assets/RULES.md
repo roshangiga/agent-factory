@@ -10,7 +10,7 @@ Read this when a session starts, after the conversation is compacted, and at eve
 ## Rules
 
 1. Never push to a protected branch. Only the owner can approve a deploy.
-2. Workers and QA message each other directly. They message the coordinator only when a ticket passes, when they are blocked, or when they need a decision.
+2. Workers and QA message each other directly. They message the coordinator only when they are blocked or need a decision.
 3. QA tests only what the ticket changed. If a test is slow or fails, fix that problem. Do not add more tests to make up for it.
 4. Small fixes take the fast lane (see `roles.md`) and never get their own ticket. Anything about security, permissions, money or changing stored data always gets a full QA check.
 5. Make decisions yourself and write the reason on the ticket. Ask the owner only about deploys, spending, access, and things that cannot be undone.

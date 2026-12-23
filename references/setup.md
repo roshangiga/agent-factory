@@ -6,7 +6,8 @@ Follow the steps in order. Finish each checklist before you go on.
 
 - [ ] Where the repo is
 - [ ] Which branch finished work goes into. It must exist on the remote and must not be `main`
-- [ ] The Plane project and its short name, for example `SHOP`
+- [ ] Where the tickets are kept: in Plane, or in a local file called `plane.md`. Ask the owner if it is not clear
+- [ ] The short name for the tickets, for example `SHOP`. In Plane, it is the project's identifier
 - [ ] How to tell that something is correct: the old system, a spec or a mock-up
 - [ ] The commands to scan, build and test the project
 
@@ -30,7 +31,7 @@ Every agent needs its own copy of the code. [Treehouse](https://github.com/kunch
 Install it as its README explains. Then add this file to the repo as `treehouse.toml` and commit it:
 
 ```toml
-max_trees = 10            # raise or lower this to fit your number of agents
+max_trees = <number>      # enough for all your agents, and as many as the disk can hold
 base_branch = "develop"   # the branch finished work goes into
 worktree_path = "{repo_parent}/{repo}-pool/{repo}-{slot}"
 ```
@@ -41,33 +42,34 @@ worktree_path = "{repo_parent}/{repo}-pool/{repo}-{slot}"
 
 ## 4. Plane
 
-If your agents can already list your Plane projects, skip to "Create the states".
+Without Plane, create `plane.md` in the factory folder as shown in `references/plane.md`, and go to step 5.
 
-**Install the Plane server.** The owner runs this once in their own terminal, because it asks for their Plane token:
+If your agents can already list your Plane projects, only create the states.
 
-```bash
-python3 <this skill>/scripts/plane.py setup --url https://<your plane> --workspace <workspace>
-```
-
-Create the token in Plane under **Settings > API tokens**. It is stored in the computer's keychain. Every change in Plane will show that person's name. If your Plane uses its own certificate, add `--ca <file>`.
-
-**Connect the agents:**
+**Install the Plane server** that comes with this skill. It needs Python 3.11 or later:
 
 ```bash
-bin/plane.py register claude
-bin/plane.py register codex
+python3 -m venv ~/.config/plane/venv
+~/.config/plane/venv/bin/pip install -r <this skill>/plane-mcp/requirements.txt
 ```
 
-For another agent, add this command to its MCP settings: `~/.local/share/agent-factory/plane-venv/bin/python ~/.local/share/agent-factory/plane.py serve`
-
-**Create the states:**
+**The token.** The owner creates one in Plane under **Settings > API tokens** and runs this in their own terminal, so it never appears in a chat. Every change in Plane will show their name.
 
 ```bash
-bin/plane.py states SHOP
+(umask 077; printf 'Plane token: '; read -rs t; printf %s "$t" > ~/.config/plane/token)
 ```
 
-- [ ] `bin/plane.py check` shows your project
-- [ ] A new agent session can use `list_projects`
+**Connect the agents.** For Codex, use `codex mcp add plane -- sh -c ...`. For another agent, put the same command in its MCP settings.
+
+```bash
+claude mcp add --scope user plane -- sh -c 'PLANE_BASE_URL=https://<your plane> PLANE_WORKSPACE_SLUG=<workspace> PLANE_API_KEY=$(cat ~/.config/plane/token) exec ~/.config/plane/venv/bin/python <this skill>/plane-mcp/server.py'
+```
+
+If your Plane uses its own certificate, also set `SSL_CERT_FILE`.
+
+**Create the states** listed in `plane.md` that the project does not have yet, with the Plane tools.
+
+- [ ] A new agent session can use `list_projects`, and it shows your project
 
 ## 5. Sprints and tickets
 
@@ -82,15 +84,16 @@ Follow `planning.md`.
 Decide yourself which agents this project needs, and how many. Look at:
 
 - how many tickets can be worked on at the same time without changing the same files
-- how many builds this machine can run at once
+- how many builds this machine can run at once. Check its cores, memory and disk, and how much one build of this project uses. A large machine can run many workers
 - how much testing the tickets need, and what kind
 
 Tell the owner what you recommend and why, in a few lines. Change the team later when the work changes: add an agent when tickets wait for one, and stop one when it has nothing to do.
 
+- [ ] Set `HEAVY_SLOTS` and `HEAVY_MIN_FREE_GB` in `factory.env` to what you found. You can change them while builds are running
 - [ ] Send each agent its message from `BRIEFS.md`
 - [ ] Name each agent after its role with a number, so the others can find it: `W1`, `W2` for workers, `QA1` for QA, and so on. Never after a ticket
 - [ ] Each agent has scheduled its reminder (`reminders.md`)
-- [ ] You have scheduled yours: texts A, E and F
+- [ ] You have scheduled yours: texts A and E
 
 ## 7. Start the merge script
 
@@ -99,7 +102,6 @@ Tell the owner what you recommend and why, in a few lines. Change the team later
 ```
 
 - [ ] It prints "loop started"
-- [ ] `bin/health.py` prints nothing
 
 ## 8. Try it with one small ticket
 

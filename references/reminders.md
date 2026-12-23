@@ -9,7 +9,6 @@ In a long session, agents slowly forget the rules. A scheduled reminder makes th
 | QA | Every 2 hours | [C](#c-qa-every-2-hours) |
 | Tracker | Every 30 minutes | [D](#d-tracker-every-30-minutes) |
 | Coordinator | Every evening | [E](#e-coordinator-every-evening) |
-| Coordinator | Every 10 minutes | [F](#f-coordinator-every-10-minutes) |
 
 Change the times to suit your project.
 
@@ -32,7 +31,8 @@ Each agent schedules its own reminder when it starts. The reminder arrives in th
 ### A. Coordinator, every hour
 
 ```
-FACTORY REMINDER. Read <FACTORY>/RULES.md. Run <FACTORY>/bin/health.py and fix what it shows. Then check:
+FACTORY REMINDER. Read <FACTORY>/RULES.md. Then check:
+[ ] the merge script is running and has not stopped (see the end of <FACTORY>/merges/loop.log), and the disk is not full
 [ ] every agent is running, and nobody is without work
 [ ] every worker has the ticket that makes most sense now
 [ ] nobody is waiting for me
@@ -57,15 +57,15 @@ FACTORY REMINDER. Read <FACTORY>/RULES.md, check this list, and continue your wo
 [ ] I test only what the ticket changed, and I do not repeat the worker's tests
 [ ] no ticket has waited more than 30 minutes for me
 [ ] I send problems straight to the worker, all in one message
-[ ] every ticket I passed is reported and in the queue
+[ ] every ticket I passed is in the queue, and the tracker knows
 ```
 
 ### D. Tracker, every 30 minutes
 
 ```
-Run <FACTORY>/bin/report.sh new. If it prints nothing, stop here. No reply needed.
-Otherwise copy the lines to Plane as described in <SKILL>/references/plane.md. Then run
-<FACTORY>/bin/report.sh copied <number of the last line you copied>. Close parent tickets whose children are all done.
+Look in git which tickets were merged, and set them to Done in Plane, as described in <SKILL>/references/plane.md.
+Update any ticket an agent told you about that is not up to date yet. Close parent tickets whose children are all done.
+If there is nothing to change, stop here. No reply needed.
 ```
 
 ### E. Coordinator, every evening
@@ -73,13 +73,6 @@ Otherwise copy the lines to Plane as described in <SKILL>/references/plane.md. T
 ```
 FACTORY REMINDER, end of the day.
 [ ] tell the owner what was finished today, what is left, and what needs them
-[ ] update HANDOVER.md, including the "Before a deploy" list
 [ ] every agent is still running and has its reminder
 [ ] if something went wrong today, add a rule to RULES.md. Remove rules nobody needs
-```
-
-### F. Coordinator, every 10 minutes
-
-```
-Run <FACTORY>/bin/health.py. If it prints nothing, stop here. No reply needed. Otherwise fix each problem it shows.
 ```

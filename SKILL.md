@@ -1,6 +1,6 @@
 ---
 name: agent-factory
-description: Set up and run a software factory, where one coordinator agent drives several worker, QA and tracker agents through Plane tickets in parallel, with automatic merges and scheduled reminders. Use it whenever someone wants to start a factory or a multi-agent build on any project, run several coding agents on one repo, coordinate workers and QA, break a project into sprints and tickets, write good Plane tickets, install the Plane MCP, keep Plane in step with agent work, set up a treehouse checkout pool, automate or batch merges, or write the reminders and rules that stop agents from drifting. Also use it when a running factory is slow, stuck, noisy or merging badly, and when resuming one after a compaction or a new login.
+description: Set up and run a software factory, where one coordinator agent drives several worker, QA and tracker agents through tickets in Plane or in a local plane.md file, in parallel, with automatic merges and scheduled reminders. Use it whenever someone wants to start a factory or a multi-agent build on any project, run several coding agents on one repo, coordinate workers and QA, break a project into sprints and tickets, write good Plane tickets, install the Plane MCP, keep Plane in step with agent work, set up a treehouse checkout pool, automate or batch merges, or write the reminders and rules that stop agents from drifting. Also use it when a running factory is slow, stuck, noisy or merging badly, and when resuming one after a compaction or a new login.
 ---
 
 # Agent factory
@@ -29,8 +29,10 @@ Several agents work on one project at the same time. Each ticket goes through th
 | Split a project into sprints and tickets, or write a ticket | `references/planning.md` |
 | See what I have to do in my role | `references/roles.md` |
 | Set up reminders | `references/reminders.md` |
-| Update Plane | `references/plane.md` |
+| Update Plane, or work without it | `references/plane.md` |
 | Merge, or fix a merge that stopped | `references/merging.md` |
 | Solve a problem | `references/troubleshooting.md` |
+
+This is a way of working that has proved itself, not a fixed recipe. Decide for each project which agents, how many, how many builds at once and how often to send reminders, based on the work and the machine.
 
 The rules are in `assets/RULES.md`. Setup copies them into each factory, where you can change them.

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with `bin/heavy.py --status` (what is running and waiting) and `bin/health.py` (what is wrong).
+Start with `bin/heavy.py --status` (which builds are running and waiting) and `merges/loop.log` (what the merge script is doing).
 
 | Problem | What to do |
 | --- | --- |

@@ -37,13 +37,6 @@ Say what is needed and let the worker decide how to build it. Do not make up num
 
 ## Creating them in Plane
 
-Write the plan in a file called `plan.json`. `plan.example.json` shows how. Each ticket needs only an `id` and a `title`; every other field you add becomes a section.
-
-```bash
-bin/plane.py plan SHOP plan.json        # shows the plan, creates nothing
-bin/plane.py plan SHOP plan.json --go   # creates the sprints and tickets
-```
-
-You can run it again after adding tickets. It creates only the new ones and does not touch the others.
+When the owner agrees, create the sprints (Plane calls them cycles) and the tickets with the Plane tools, or write them in `plane.md`. Link tickets that wait for each other.
 
 Plans change. When you learn something new, split, remove or reorder tickets, and write why on the ticket.

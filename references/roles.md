@@ -2,7 +2,7 @@
 
 [Coordinator](#coordinator) | [Worker](#worker) | [QA](#qa) | [Tracker](#tracker) | [Fast lane](#fast-lane)
 
-Run every command from the factory folder with your name in front, for example `FACTORY_ROLE=W1 bin/report.sh ...`. In the commands, `<KEY>` is the ticket, such as `SHOP-12`, and `<sha>` is the full commit id.
+Agents message each other directly. Run the commands from the factory folder. In them, `<KEY>` is the ticket, such as `SHOP-12`, and `<sha>` is the full commit id.
 
 ## Coordinator
 
@@ -22,8 +22,8 @@ Run every command from the factory folder with your name in front, for example `
 
 **After a compaction or a new login:**
 
-- [ ] Read `RULES.md`, then `HANDOVER.md`
-- [ ] Run `bin/merge-loop.sh --start`, then `bin/health.py`
+- [ ] Read `RULES.md`, and look in Plane at what is in progress
+- [ ] Start the merge script again: `bin/merge-loop.sh --start`
 - [ ] Start any missing agent again with its message from `BRIEFS.md` and the same name
 - [ ] Run `bin/pool.sh status`. If an agent is gone, check its checkout for unsaved work, then give it back
 - [ ] Check that all reminders are still scheduled
@@ -31,12 +31,11 @@ Run every command from the factory folder with your name in front, for example `
 ## Worker
 
 - [ ] Get a checkout: `bin/pool.sh take W1 -b <KEY>`. It prints a folder; work there
-- [ ] Say you started: `bin/report.sh START <KEY>`
-- [ ] If you need the next number of something shared, such as a migration: `bin/claim.sh migration <KEY>`
+- [ ] Tell the tracker you started
+- [ ] If you need the next number of something shared, such as a migration, ask the coordinator for it
 - [ ] If you fix a bug, add a test that fails without your fix, so the bug cannot come back unnoticed
 - [ ] When finished: merge the latest integration branch into yours, commit, and run `bin/check.sh <KEY>`
-- [ ] Push, then `bin/report.sh READY <KEY> <sha> "<what it does, and what you did not test>"`
-- [ ] Tell QA it is ready
+- [ ] Push, then tell QA and the tracker it is ready: the ticket, the `<sha>`, what it does, and what you did and did not test
 - [ ] Give the checkout back: `bin/pool.sh give W1 <folder>`
 - [ ] Start the next ticket. Do not wait for QA
 
@@ -47,13 +46,13 @@ If QA returns your ticket: `bin/pool.sh take W1 <KEY>`, fix what QA listed, and 
 ## QA
 
 - [ ] Get the exact version to test: `bin/pool.sh take QA1 <sha>`
-- [ ] Read the worker's test results in `proof/<KEY>/`. Do not run the same tests again
+- [ ] Do not run the worker's tests again. Their logs are in `proof/<KEY>/` if you want to see them
 - [ ] Try to break what the ticket changed
 - [ ] **Regression testing:** find the features that use the changed code, and check that they still work as they did before the change
 - [ ] **Mutation testing:** break the new code on purpose, one small change at a time (each one is called a mutant), and run the tests. If they still pass, a test is missing. A few mutants in the most important lines are enough
-- [ ] Write the result in `proof/<KEY>/qa-verdict.md`
-- [ ] It passes: `bin/report.sh PASS <KEY> <sha> "<note>"`, then `bin/queue.sh add <KEY> <sha>`
-- [ ] It fails: `bin/report.sh FAIL <KEY> <sha> "<note>"`, then send the worker one message with every problem and how to fix it
+- [ ] It passes: `bin/queue.sh add <KEY> <sha>`. This is your approval, and the script merges it. Tell the worker and the tracker what you tested
+- [ ] It fails: send the worker one message with every problem and how to fix it, and tell the tracker
+- [ ] You find a problem after you queued it: `bin/queue.sh drop <KEY>`, then tell the worker
 - [ ] Undo your test changes and give the checkout back: `bin/pool.sh give QA1 <folder>`
 
 Aim for about 30 minutes. If your tests are stuck waiting for the machine, decide from reading the code, write down what you could not run, and run it later.
@@ -68,7 +67,8 @@ When a ticket comes back to you, check only the problems you reported.
 
 ## Tracker
 
-- [ ] Copy new events to Plane (see `plane.md`)
+- [ ] When an agent tells you something about a ticket, update Plane (see `plane.md`)
+- [ ] Look regularly which tickets were merged, and set them to Done
 - [ ] Close a parent ticket when all its children are done
 - [ ] When asked how much is finished, check the code. Closed tickets are not proof
 

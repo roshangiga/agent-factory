@@ -18,39 +18,30 @@ subprocess.Popen([sys.argv[1],"--loop"],stdin=subprocess.DEVNULL,stdout=open(sys
   sleep 2; tail -1 "$M/loop.log"; exit
 fi
 
-# A batch that was cut off: it either reached the branch, and is recorded now, or it did not, and stays queued.
-recover() {
-  local d k h cur
-  for d in "$M"/*/; do
-    [ ! -d "$d/checkout" ] || g worktree remove --force "${d}checkout" 2>/dev/null
-    [ -f "$d/pushing" ] || continue
-    cur=$(cat "$d/pushing")
-    if in_branch "$cur"; then lock queue; landed "$d/heads" "$cur"; unlock queue; echo "recovered: $(cut -d' ' -f1 "$d/heads" | tr '\n' ' ')had already merged"; fi
-    rm -f "$d/pushing"
-  done
-}
-landed() {  # landed <heads file> <merge commit>: record each ticket once and drop it from the queue. Needs the queue lock
+# Take tickets that are already on the branch out of the queue. Also covers a batch that was cut off after its push.
+# Needs the queue lock.
+clear_merged() {
   local k h
   while read -r k h; do
-    awk -F'\t' -v k="$k" -v s="$2" '$2==k && $3=="MERGED" && $4==s {f=1} END {exit !f}' "$EVENTS" || FACTORY_ROLE=merge-loop event MERGED "$k" "$2" ""
-  done < "$1"
-  grep -vxF -f "$1" "$QUEUE" > "$QUEUE.tmp"; mv "$QUEUE.tmp" "$QUEUE"
+    if [ -n "$k" ] && in_branch "$h"; then echo "MERGED $k" >&2; else echo "$k $h"; fi
+  done < "$QUEUE" > "$QUEUE.tmp"
+  mv "$QUEUE.tmp" "$QUEUE"
 }
 
 one_batch() {
   g fetch -q --prune "$REMOTE" || { stop "fetch failed"; return 1; }
   in_branch "$REMOTE/$BRANCH" || { stop "no $REMOTE/$BRANCH"; return 1; }
-  recover
-  local old cur tree k s u uk D wt h why
+  local old cur tree k s u D wt h why d
+  for d in "$M"/*/; do [ ! -d "${d}checkout" ] || g worktree remove --force "${d}checkout" 2>/dev/null; done   # left by a batch that was cut off
+  lock queue; clear_merged; unlock queue
   old=$(g rev-parse "$REMOTE/$BRANCH"); cur=$old
   D="$M/$(date +%Y%m%d-%H%M%S)-$$"; wt="$D/checkout"; mkdir -p "$D"; : > "$D/heads"; : > "$D/skipped"
   while read -r k s; do
     [ -n "${k:-}" ] || continue
     why=""
-    if [ "$(verdict "$k" "$s")" != PASS ]; then why="its last verdict is not PASS"
-    elif [ "$(g rev-parse -q --verify "refs/remotes/$REMOTE/$k")" != "$s" ]; then why="its branch moved or was deleted after QA"
+    if [ "$(g rev-parse -q --verify "refs/remotes/$REMOTE/$k")" != "$s" ]; then why="its branch moved or was deleted after QA"
     else
-      u=$(underneath "$k" "$s"); while read -r uk h; do [ -z "$uk" ] || grep -qxF "$uk $h" "$D/heads" || why="it is built on $uk, which is not in this batch"; done <<< "$u"
+      u=$(built_on "$k" "$s" "$D/heads" 2>/dev/null); [ -z "$u" ] || why="it is built on $u, which is not in this batch"
     fi
     if [ -z "$why" ] && ! g merge-base --is-ancestor "$s" "$cur"; then
       if tree=$(g merge-tree --write-tree "$cur" "$s"); then
@@ -59,7 +50,7 @@ one_batch() {
     fi
     if [ -z "$why" ]; then echo "$k $s" >> "$D/heads"; else echo "$k: $why" >> "$D/skipped"; fi
   done < "$QUEUE"
-  # Say it once, not every minute. health.py keeps showing it.
+  # Say it once, not every minute
   cmp -s "$D/skipped" "$SKIPPED" || sed 's/^/SKIP /' "$D/skipped"; mv "$D/skipped" "$SKIPPED"
   if [ ! -s "$D/heads" ]; then rm -f "$D/heads"; rmdir "$D"; [ "${1:-}" = quiet ] || echo "BATCH EMPTY"; return 2; fi
   echo "== $(date +%T) batch on ${old:0:9}: $(cut -d' ' -f1 "$D/heads" | tr '\n' ' ')"
@@ -69,20 +60,18 @@ one_batch() {
     if grep -qxF "$(check_id "$(g rev-parse "$cur^{tree}")" "$old")" "$CHECKED" 2>/dev/null; then echo "compile and tests skipped: this exact content already passed them"
     else step compile "$COMPILE_CMD" || return 1; step check "$CHECK_CMD" || return 1; fi
   fi
-  lock queue   # from here to the end no verdict and no queue entry can change
+  lock queue   # from here to the end the queue cannot change
   while read -r k h; do
     why=""
     if ! grep -qxF "$k $h" "$QUEUE"; then why="was taken out of the queue"
-    elif [ "$(verdict "$k" "$h")" != PASS ]; then why="was failed by QA"
     elif [ "$(live "$k")" != "$h" ]; then why="has a branch that moved"; fi
     [ -z "$why" ] || { unlock queue; clean; echo "AGAIN: $k $why while the batch ran. Nothing was pushed"; return 2; }
   done < "$D/heads"
-  echo "$cur" > "$D/pushing"
   if [ "$cur" != "$old" ] && ! g push -q "$REMOTE" "$cur:refs/heads/$BRANCH" 2> "$D/push.log"; then   # never forced: it fails when the branch has moved
-    unlock queue; clean; stop "push failed, see $D/push.log. Start it again: it first checks whether the push arrived"; return 1
+    unlock queue; clean; stop "push failed, see $D/push.log. Start it again: it first checks what was already merged"; return 1
   fi
-  if ! g fetch -q "$REMOTE" || ! in_branch "$cur"; then unlock queue; clean; stop "pushed, but could not read $BRANCH back. Start it again: it first checks whether the push arrived"; return 1; fi
-  landed "$D/heads" "$cur"; rm -f "$D/pushing"; unlock queue; clean; rm -f "$STOPPED"; echo "$BRANCH is $cur"
+  if ! g fetch -q "$REMOTE" || ! in_branch "$cur"; then unlock queue; clean; stop "pushed, but could not read $BRANCH back. Start it again: it first checks what was already merged"; return 1; fi
+  clear_merged; unlock queue; clean; rm -f "$STOPPED"; echo "$BRANCH is $cur"
 }
 step() {  # step <name> <command>
   [ -n "$2" ] || return 0
