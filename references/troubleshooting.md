@@ -4,6 +4,7 @@ Start with `bin/heavy.py --status` (which builds are running and waiting) and `m
 
 | Problem | What to do |
 | --- | --- |
+| Builds are slow although much of the processor is idle | The account may have its own limit. On Linux: `systemctl show user-$(id -u).slice -p CPUQuotaPerSecUSec -p MemoryHigh`, and `cpu.stat` in `/sys/fs/cgroup/user.slice/user-$(id -u).slice` shows how often it is held back. Ask the owner to raise it, or do it if you may |
 | Builds wait although the machine is not busy | `bin/heavy.py --status` shows why: the ceiling `HEAVY_SLOTS`, too little free memory for `HEAVY_MIN_FREE_GB`, or the load. Change that setting now; waiting builds use it at once |
 | Small tests wait behind long builds | Start them with `bin/heavy.py --short` |
 | Builds wait and the machine is busy | Use fewer agents |
