@@ -3,7 +3,8 @@ FACTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ -f "$FACTORY/factory.env" ] || { echo "no factory.env in $FACTORY" >&2; exit 2; }
 . "$FACTORY/factory.env"
 QUEUE="$FACTORY/merges/queue.txt"
-mkdir -p "$FACTORY/merges" "$FACTORY/locks" "$FACTORY/proof"; touch "$QUEUE"
+PARTS="$FACTORY/merges/parts.txt"   # what combined branches hold: "<sha of the combined branch> <KEY> <sha>"
+mkdir -p "$FACTORY/merges" "$FACTORY/locks" "$FACTORY/proof"; touch "$QUEUE" "$PARTS"
 die() { echo "$*" >&2; exit 1; }
 g() { git -C "$REPO" "$@"; }
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
@@ -26,7 +27,8 @@ unlock() { if [ "$1" = merge-loop ]; then exec 9>&-; else exec 8>&-; fi; }
 live() { g ls-remote "$REMOTE" "refs/heads/$1" | cut -f1; }
 
 # built_on <KEY> <sha> <file>: the first other ticket whose branch is inside this commit and not merged yet, unless it
-# is part of one of the approved heads in <file> ("<KEY> <sha>" lines). Nothing when all is well.
+# is part of one of the approved heads in <file> ("<KEY> <sha>" lines), or QA named it as a part of this combined commit.
+# Nothing when all is well.
 # Tickets that share only a part of their unmerged work are named on stderr: only a person or agent can judge those.
 built_on() {
   local ref k t mb qk qs ok
@@ -35,7 +37,7 @@ built_on() {
     mb=$(g merge-base "$t" "$2") || continue
     [ "$mb" != "$2" ] && ! g merge-base --is-ancestor "$mb" "$REMOTE/$BRANCH" || continue
     [ "$mb" = "$t" ] || { echo "NOTE $1: it shares unmerged work with $k, which has changed since. Check that this is fine" >&2; continue; }
-    ok=""
+    ok=""; ! grep -qxF "$2 $k $t" "$PARTS" || continue
     while read -r qk qs; do
       [ -n "$qk" ] && [ "$qk" != "$1" ] && g merge-base --is-ancestor "$t" "$qs" && { ok=1; break; }
     done < "$3"

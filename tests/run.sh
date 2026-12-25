@@ -91,6 +91,13 @@ ok "a changed ticket is not held up by those built on its old version" "pass SHO
 ok "after it, the others merge" "pass SHOP-5 $s5 && pass SHOP-9 $s9 && $B/merge-loop.sh && on a5 && on a9"
 sa=$(branch SHOP-10 "echo 10 > a10"); sb=$(branch SHOP-11 "echo 11 > a11" SHOP-10); git switch -q SHOP-10; git commit -q --allow-empty -m more; git push -q origin SHOP-10
 ok "QA is told when tickets share work that changed" "$B/queue.sh add SHOP-11 $sb 2>&1 | grep -c 'shares unmerged work with SHOP-10'"; "$B/queue.sh" drop SHOP-11 2>/dev/null
+p1=$(branch SHOP-20 "echo 20 > a20"); p2=$(branch SHOP-21 "echo 21 > a21"); j=$(branch SHOP-22 "git merge -q --no-edit SHOP-21; echo 22 > a22" SHOP-20)
+no "a combined branch is refused without its parts" "$B/queue.sh add SHOP-22 $j 2>/dev/null"
+pass SHOP-20 "$p1"; no "and while a part is queued too" "$B/queue.sh add SHOP-22 $j SHOP-20 SHOP-21 2>/dev/null"; "$B/queue.sh" drop SHOP-20 2>/dev/null
+no "it cannot name a ticket that is not in it" "$B/queue.sh add SHOP-22 $j SHOP-20 SHOP-21 SHOP-10 2>/dev/null"
+ok "with its parts named, it is queued" "$B/queue.sh add SHOP-22 $j SHOP-20 SHOP-21"
+no "then a part is refused" "pass SHOP-21 $p2 2>/dev/null"
+ok "and the combined branch merges, with everything in it" "$B/merge-loop.sh && on a20 && on a21 && on a22"
 s6=$(branch SHOP-6 "echo 6 > a6"); pass SHOP-6 "$s6"; git push -q origin --delete SHOP-6
 no "a deleted branch is not merged" "$B/merge-loop.sh >/dev/null; on a6"; "$B/queue.sh" drop SHOP-6 >/dev/null
 s7=$(branch SHOP-7 "echo 7 > a7"); pass SHOP-7 "$s7"

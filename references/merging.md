@@ -9,6 +9,7 @@ The script says no if:
 - the branch is not at this exact version, or was deleted
 - it is built on another ticket that is not in the queue
 - it conflicts with the integration branch or with another ticket in the queue
+- it is part of a combined branch that is in the queue, or holds a ticket that is queued on its own
 
 ## What the merge script does
 
@@ -22,6 +23,7 @@ The script says no if:
 
 - After a ticket is queued, do not change its branch. Put small fixes on a new branch, such as `SHOP-12b`.
 - If a ticket is built on another one, both need to pass QA. Queue the bottom one first. If you drop the bottom one, those on top are dropped too. When it changes, update them as well.
+- A worker may put several finished tickets into one combined branch, so that the full tests run once for all of them. QA then queues either the combined branch or its parts, never both. With both, git merges the same work twice, and text that both added can end up in a file twice without a conflict. Queue the combined branch when it has fixes of its own: `bin/queue.sh add <KEY> <sha> <PART> <PART>`. When it is merged, the tracker closes the tickets in it.
 - If two tickets conflict, wait until the first is merged. Then the worker of the second one updates their branch, and QA checks only that update.
 - Work that only makes something faster does not need QA if the worker proves it is faster and still gives the same results. The coordinator then puts it in the queue.
 
