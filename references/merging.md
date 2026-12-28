@@ -15,7 +15,7 @@ The script says no if:
 
 1. Merges all queued tickets together in a separate folder. If one conflicts, it stays in the queue for later.
 2. Runs the security scan, `SCAN_CMD`, for example Snyk. This is the only place it runs.
-3. Builds and tests the result with `COMPILE_CMD` and `CHECK_CMD`. It skips this if `bin/check.sh` already passed on exactly the same code.
+3. Builds and tests the result with `COMPILE_CMD` and `CHECK_CMD`. It skips this if `bin/check.sh` already passed on exactly the same code. The first batch of each day runs `FULL_CHECK_CMD`, all tests, instead of `CHECK_CMD` and never skips it. It finds what the choice of tests missed.
 4. Checks again that every ticket is still in the queue and no branch has changed.
 5. Pushes, and takes the tickets out of the queue.
 

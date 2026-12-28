@@ -8,7 +8,8 @@ Start with `bin/heavy.py --status` (which builds are running and waiting) and `m
 | Builds wait although the machine is not busy | `bin/heavy.py --status` shows why: the ceiling `HEAVY_SLOTS`, too little free memory for `HEAVY_MIN_FREE_GB`, or the load. Change that setting now; waiting builds use it at once |
 | Small tests wait behind long builds | Start them with `bin/heavy.py --short` |
 | Builds wait and the machine is busy | Use fewer agents |
-| Merging takes hours | `CHECK_CMD` tests too much. Let it test what changed since `BASE`, and everything that uses it |
+| Many branches merge, but hardly any ticket closes | Tickets are cut into too many branches, or findings became work of their own. Put what is left of a ticket into one branch, and count closed tickets at every reminder |
+| Merging takes hours | `CHECK_CMD` tests too much. Let it run only the tests that the change since `BASE` touches, and all tests once a day with `FULL_CHECK_CMD` |
 | QA returns the same ticket again and again | QA should check only the problems it reported. New small ones go through the fast lane |
 | The coordinator is always busy | It is passing messages along. Workers and QA should talk directly |
 | An agent does not start, or follows old instructions | Old messages are still waiting for it. See "When an agent does not start" in `roles.md` |

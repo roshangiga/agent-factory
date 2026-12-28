@@ -34,6 +34,9 @@ Every line says what to run or look at, and what to do with the result.
 
 ```
 FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this:
+0. Before you read any message, count the tickets that were set to Done since the last reminder, and those still open. If none closed:
+   take the open ticket that is nearest to its end, write down the one thing it waits for, and solve that first. If many branches were
+   merged and no ticket closed, the work is cut too small: put what is left of a ticket into one branch.
 1. Run these three:
    tail -20 <FACTORY>/merges/loop.log   (what the merge script did last: merged, skipped, or stopped and why)
    <FACTORY>/bin/queue.sh list          (tickets that wait to be merged)
@@ -45,7 +48,10 @@ FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this:
 3. Open the tickets that are In review in Plane. If one has waited more than 30 minutes, ask QA what holds it up, and solve that.
 4. Read the messages agents sent you since the last reminder. Answer every open question. If one says that something is
    missing or could not be tested, have it installed or built now.
-5. Tell the owner in at most three lines what was merged, what is blocked and what you did. If nothing changed, one line.
+   Look at the last test run in merges/: how many tests ran for how many changed files? If a small change ran nearly all of them,
+   correct CHECK_CMD now.
+5. Tell the owner in at most three lines: "Tickets closed: N (which). Open: M.", the next ticket to close and what it waits for, and
+   what you repaired. Do not list merged branches. No apologies and no promises.
    Add one line for each ticket in Needs a person: what the owner has to do, and since when it waits. Do not stop work for it.
 ```
 
@@ -55,7 +61,8 @@ FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this:
 FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this and continue your work. No reply needed.
 1. Run <FACTORY>/bin/pool.sh status. Give back every checkout that has your name and that you no longer work in.
 2. Look through the messages from QA. If a small fix is still open, start a subagent for it now.
-3. Look at the tickets you finished. If bin/check.sh has not passed on one, run it. If QA does not have it yet, send it.
+3. Look at the tests you are running. If they test something your change does not touch, stop them.
+   Look at the tickets you finished. If bin/check.sh has not passed on one, run it. If QA does not have it yet, send it.
 4. If you have no ticket, or all of them are with QA, ask the coordinator for the next one.
 ```
 
@@ -81,7 +88,7 @@ If there is nothing to change, stop here. No reply needed.
 
 ```
 FACTORY REMINDER, end of the day.
-1. Tell the owner what was finished today, what is left, and what needs them.
+1. Tell the owner how many tickets closed today, which are left, and what needs them.
 2. List the scheduled reminders. If an agent has none, ask it to schedule its own.
-3. If something went wrong today, add a rule to RULES.md that would have prevented it. Remove rules nobody needs.
+3. If something went wrong today, change the script that would have prevented it. Only when no script can, add a rule to RULES.md. Remove rules nobody needs.
 ```

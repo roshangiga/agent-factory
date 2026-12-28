@@ -61,8 +61,14 @@ one_batch() {
   if [ "$cur" != "$old" ]; then
     g worktree add -q --detach "$wt" "$cur" || { stop "could not make a checkout"; return 1; }
     step scan "$SCAN_CMD" || return 1
-    if grep -qxF "$(check_id "$(g rev-parse "$cur^{tree}")" "$old")" "$CHECKED" 2>/dev/null; then echo "compile and tests skipped: this exact content already passed them"
-    else step compile "$COMPILE_CMD" || return 1; step check "$CHECK_CMD" || return 1; fi
+    # The first batch of the day runs all tests, to find what the choice in CHECK_CMD missed.
+    local full=""; [ -z "${FULL_CHECK_CMD:-}" ] || [ "$(cat "$M/full-checked" 2>/dev/null)" = "$(date +%F)" ] || full=1
+    if [ -z "$full" ] && grep -qxF "$(check_id "$(g rev-parse "$cur^{tree}")" "$old")" "$CHECKED" 2>/dev/null; then echo "compile and tests skipped: this exact content already passed them"
+    else
+      step compile "$COMPILE_CMD" || return 1
+      if [ -n "$full" ]; then step full-check "$FULL_CHECK_CMD" || return 1; date +%F > "$M/full-checked"
+      else step check "$CHECK_CMD" || return 1; fi
+    fi
   fi
   lock queue   # from here to the end the queue cannot change
   while read -r k h; do

@@ -20,7 +20,9 @@ bash <this skill>/scripts/factory-init.sh --dir ~/factory/shop --key SHOP --repo
 ```
 
 - [ ] Fill in `factory.env`: the protected branches and the commands. Without a `CHECK_CMD`, nothing will merge
-- [ ] `CHECK_CMD` runs before every merge, so it is what catches old features that break. Let it run all tests. If that takes too long, let it test the changed parts and everything that uses them
+- [ ] `CHECK_CMD` runs for every ticket and before every merge. Let it run only the tests that the change since `$BASE` touches: the tests of the changed modules, and those that import or name a changed file (for example `vitest related`). Do not add every package that depends on the changed one. In a layered project that is nearly all of them, so let the compiler or type check cover those
+- [ ] `FULL_CHECK_CMD` runs all tests, once a day, in the first merge of the day
+- [ ] Try `CHECK_CMD` on a small real change and look at how many tests ran. Thousands for a few files means the choice is too wide
 - [ ] Fill in "How we know something is correct" in `RULES.md`
 - [ ] `BUILD_DIRS` and `CLEAN_CMD` tell the cleanup what this project leaves behind. Try it with `bin/cleanup.sh --dry-run`, which removes nothing
 - [ ] Do not put passwords or keys in these files

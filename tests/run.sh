@@ -64,6 +64,10 @@ set_env CHECK_CMD "'echo run >> $T/runs'"; s4=$(branch SHOP-4 "echo new > g"); g
 ok "content that check.sh passed is not tested twice" "$B/merge-loop.sh | grep -c 'skipped: this exact content' && [ \$(wc -l < $T/runs) -eq 1 ]"; git fetch -q
 s5=$(branch SHOP-5 "echo more > h"); pass SHOP-5 "$s5"
 ok "being queued does not skip the tests" "$B/merge-loop.sh && [ \$(wc -l < $T/runs) -eq 2 ]"; git fetch -q
+set_env FULL_CHECK_CMD "'echo all >> $T/full'"; s7=$(branch SHOP-7 "echo y > j"); git fetch -q; "$B/check.sh" SHOP-7 >/dev/null; pass SHOP-7 "$s7"
+ok "the first merge of a day runs all tests, also for checked content" "$B/merge-loop.sh && [ \$(wc -l < $T/full) -eq 1 ]"; git fetch -q
+s8=$(branch SHOP-8 "echo z > k"); pass SHOP-8 "$s8"; r=$(wc -l < "$T/runs")
+ok "the next one runs only CHECK_CMD" "$B/merge-loop.sh && [ \$(wc -l < $T/full) -eq 1 ] && [ \$(wc -l < $T/runs) -eq $((r+1)) ]"; git fetch -q
 s6=$(branch SHOP-6 "echo x > i"); pass SHOP-6 "$s6"
 git commit -q --allow-empty -m later; git push -q origin SHOP-6
 ok "a branch that moved after QA is not merged" "$B/merge-loop.sh | grep -c 'SKIP SHOP-6: its branch moved'"
