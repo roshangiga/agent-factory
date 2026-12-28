@@ -36,7 +36,7 @@ Every line says what to run or look at, and what to do with the result.
 FACTORY REMINDER. Read <FACTORY>/RULES.md again. Then do this:
 0. Before you read any message, count the tickets that were set to Done since the last reminder, and those still open. If none closed:
    take the open ticket that is nearest to its end, write down the one thing it waits for, and solve that first. If many branches were
-   merged and no ticket closed, the work is cut too small: put what is left of a ticket into one branch.
+   merged and no ticket closed, read the ticket's "Done when" and check each point: met, missing, or never asked for. Then put what is left of a ticket into one branch.
 1. Run these three:
    tail -20 <FACTORY>/merges/loop.log   (what the merge script did last: merged, skipped, or stopped and why)
    <FACTORY>/bin/queue.sh list          (tickets that wait to be merged)

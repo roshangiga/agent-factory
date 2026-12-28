@@ -12,6 +12,8 @@ Read this when a session starts, after the conversation is compacted, and at eve
 
 **Progress is the number of tickets that were closed.** Merged branches, passed tests and sent messages do not count. When no ticket closed since the last reminder, find the ticket that is nearest to its end and remove what holds it up, before anything else.
 
+Every branch closes a point of its ticket's "Done when". Name that point before you start. If there is none, write what you found into the factory's notes and go on. Only a leaked secret, one customer's data shown to another, or lost data goes ahead without one.
+
 1. Never push to a protected branch. Only the owner can approve a deploy.
 2. Workers and QA message each other directly. They message the coordinator only when they are blocked or need a decision.
 3. Run only the tests that a change touches: workers, QA and the merge script alike. `CHECK_CMD` chooses them. All tests run once a day, in the first merge of the day (`FULL_CHECK_CMD`), and nobody else starts them. QA tests only what the ticket changed. If a test is slow or fails, fix that problem. Do not add more tests to make up for it.
